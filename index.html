@@ -81,15 +81,23 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800}h2{font-size:20px;font-weight:
 .pad button:disabled{opacity:.4;cursor:default}
 .lkfoot{margin-top:18px;font-size:12.5px;color:var(--mut)}
 </style>
-<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="Digite seu PIN">
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="Acesso ao Painel">
   <div class="lk">
     <div class="logo" style="background:linear-gradient(135deg,#e8679a,#8f73d6);display:grid;place-items:center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h5z"/></svg></div>
-    <h1 id="lkHi">Olá! Bons estudos.</h1>
-    <p id="lkSub">Digite seu PIN para entrar</p>
-    <div class="pins" id="pins" aria-live="polite"><i></i><i></i><i></i><i></i></div>
-    <div class="lkmsg" id="lkMsg"></div>
-    <div class="pad" id="pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="fn" data-k="c" aria-label="Limpar">Limpar</button><button data-k="0">0</button><button class="fn" data-k="b" aria-label="Apagar">Apagar</button></div>
-    <div class="lkfoot">Painel protegido · também dá para digitar no teclado</div>
+    <h1 id="lkHi">Painel de Estudos</h1>
+    <p id="lkSub">Entre com seu e-mail para sincronizar</p>
+    <div style="text-align:left;margin-top:20px;display:grid;gap:12px">
+      <label>E-mail
+        <input type="email" id="authEmail" placeholder="seu@email.com" autocomplete="email">
+      </label>
+      <label>Senha
+        <input type="password" id="authPass" placeholder="Mínimo 6 caracteres" autocomplete="current-password">
+      </label>
+      <div class="lkmsg" id="lkMsg" style="min-height:20px;text-align:center"></div>
+      <button class="btn p" id="authBtn" style="width:100%">Entrar</button>
+      <button class="btn" id="authToggle" style="width:100%;font-size:13.5px;min-height:38px">Primeiro acesso? Criar conta</button>
+    </div>
+    <div class="lkfoot">Acesso restrito · dados sincronizados no Firebase</div>
   </div>
 </div>
 <div class="app" id="appRoot" aria-hidden="true">
@@ -97,7 +105,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800}h2{font-size:20px;font-weight:
   <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h5z"/></svg></span>Painel de Estudos</div>
   <nav id="nav"></nav>
   <div id="appBox" style="margin:18px 6px 0"></div>
-  <button class="nl" data-act="lockNow" style="border:0;background:none;width:100%;cursor:pointer;margin-top:6px"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Bloquear painel</button>
+  <button class="nl" data-act="lockNow" style="border:0;background:none;width:100%;cursor:pointer;margin-top:6px"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sair da conta</button>
 </aside>
 <div class="veil" id="veil" data-act="menu"></div>
 <div>
@@ -1003,73 +1011,196 @@ let ref=null,tSave=0,chain=Promise.resolve(),cloudErr=false;
 
 function status(){
   const ok=mode==='db'&&!cloudErr;
-  $('#st').innerHTML='<span class="dot'+(ok?' on':'')+'"></span>'+(ok?'Salvo na nuvem (Firebase)':mode==='mem'?'Exemplo · não salvo':'Salvo neste navegador');
+  const syncBtn = ref ? ' <button class="btn s" id="fbSyncBtn" title="Puxar dados da nuvem" style="min-height:24px;padding:0 7px;margin-left:4px;font-size:12px">↻</button>' : '';
+  $('#st').innerHTML='<span class="dot'+(ok?' on':'')+'"></span>'+(ok?'Salvo na nuvem':mode==='mem'?'Exemplo · não salvo':'Salvo neste navegador')+syncBtn;
+  const sb = document.getElementById('fbSyncBtn');
+  if(sb) sb.onclick = (e)=>{ e.stopPropagation(); pullFirebase(true); };
+}
+
+// Chaves modulares: cada seção salva e carrega de forma independente no Firebase
+const MOD_KEYS = ['cfg', 'mats', 'ses', 'rev', 'err', 'tasks', 'quadro', 'edital', 'sim', 'editais', 'taf', 'hab', 'leis', 'cards'];
+let lastSnap = {};
+let dirtyKeys = new Set();
+
+function snapOf(k){
+  try { return JSON.stringify(S[k]); } catch(e){ return ''; }
+}
+
+function updateSnapshot(){
+  MOD_KEYS.forEach(k => { lastSnap[k] = snapOf(k); });
+}
+updateSnapshot();
+
+function markDirty(){
+  MOD_KEYS.forEach(k => {
+    const cur = snapOf(k);
+    if(cur !== lastSnap[k]){
+      dirtyKeys.add(k);
+      lastSnap[k] = cur;
+    }
+  });
 }
 
 function push(){
-  if(!ref)return;
-  const body={s:JSON.stringify(S),t:Date.now()};
-  chain=chain.then(()=>ref.set(body)).then(()=>{
-    mode='db';cloudErr=false;status();
-  }).catch(()=>{
-    cloudErr=true;status();
+  if(!ref) return;
+  markDirty();
+  if(!dirtyKeys.size) return;
+  const updates = {};
+  const sent = [...dirtyKeys];
+  dirtyKeys.clear();
+  sent.forEach(k => { updates[k] = S[k]; });
+  updates._t = Date.now();
+  chain = chain.then(() => ref.update(updates)).then(() => {
+    mode = 'db'; cloudErr = false; status();
+  }).catch(() => {
+    sent.forEach(k => dirtyKeys.add(k));
+    cloudErr = true; status();
   });
 }
 
 function save(){
-  if(lsSet(LS,S)&&mode==='mem')mode='local';
-  if(ref){clearTimeout(tSave);tSave=setTimeout(push,700)}
+  markDirty();
+  if(lsSet(LS, S) && mode === 'mem') mode = 'local';
+  if(ref && dirtyKeys.size){ clearTimeout(tSave); tSave = setTimeout(push, 2000); }
   status();
 }
 
 function commit(){
-  save();render();
-  if(typeof appTick==='function')appTick();
+  save(); render();
+  if(typeof appTick === 'function') appTick();
+}
+
+function pullFirebase(manual){
+  if(!ref) return;
+  ref.once('value').then(snap => {
+    const data = snap.val();
+    if(data && typeof data === 'object'){
+      // Migração automática caso exista apenas o nó antigo 'estado'
+      if(data.estado && data.estado.s && !data.mats){
+        const o = JSON.parse(data.estado.s);
+        S = migrate(o);
+        lsSet(LS, S);
+        updateSnapshot();
+        MOD_KEYS.forEach(k => dirtyKeys.add(k));
+        push();
+        render();
+        if(manual) toast('Dados migrados para o formato modular!');
+      } else {
+        let changed = false;
+        MOD_KEYS.forEach(k => {
+          if(data[k] !== undefined){
+            S[k] = data[k];
+            changed = true;
+          }
+        });
+        if(changed){
+          S = migrate(S);
+          lsSet(LS, S);
+          updateSnapshot();
+          dirtyKeys.clear();
+          mode = 'db';
+          render();
+          if(manual) toast('Dados atualizados da nuvem!');
+        } else {
+          // Banco modular ainda vazio: sobe o backup atual
+          updateSnapshot();
+          MOD_KEYS.forEach(k => dirtyKeys.add(k));
+          push();
+          if(manual) toast('Dados enviados para a nuvem!');
+        }
+      }
+    } else {
+      MOD_KEYS.forEach(k => dirtyKeys.add(k));
+      push();
+      if(manual) toast('Dados enviados para a nuvem!');
+    }
+    status();
+  }).catch(() => {
+    cloudErr = true; status();
+    if(manual) toast('Erro ao sincronizar com o Firebase');
+  });
 }
 
 function conectarFirebase(user){
-  // Para dados SEPARADOS por usuário, troque 'estudos/compartilhado/estado' por 'estudos/' + user.uid + '/estado'
-  ref = fbDb.ref('estudos/compartilhado/estado');
-  ref.once('value').then(snap=>{
-    const data = snap.val();
-    if(data && data.s){
-      const o = JSON.parse(data.s);
-      S = migrate(o);
-      lsSet(LS, S);
-      mode = 'db';
-      render();
-    } else {
-      push();
-    }
-    status();
-  }).catch(()=>{ cloudErr=true; status(); });
+  // Nó modular compartilhado entre victorpaulagomesde@gmail.com e sanziasilveira1505@gmail.com
+  ref = fbDb.ref('estudos/compartilhado');
+  pullFirebase(false);
 }
 
+const ALLOWED_EMAILS = ['victorpaulagomesde@gmail.com', 'sanziasilveira1505@gmail.com'];
+let isSignupMode = false;
+
+function setAuthMsg(txt, ok){
+  const el = document.getElementById('lkMsg');
+  if(!el) return;
+  el.style.color = ok ? 'var(--ok)' : 'var(--bd)';
+  el.textContent = txt || '';
+}
+
+function setupAuthUI(){
+  const btn = document.getElementById('authBtn');
+  const toggle = document.getElementById('authToggle');
+  const emailEl = document.getElementById('authEmail');
+  const passEl = document.getElementById('authPass');
+  if(!btn || !toggle) return;
+
+  toggle.onclick = () => {
+    isSignupMode = !isSignupMode;
+    btn.textContent = isSignupMode ? 'Criar conta' : 'Entrar';
+    toggle.textContent = isSignupMode ? 'Já tenho conta · Entrar' : 'Primeiro acesso? Criar conta';
+    setAuthMsg('');
+  };
+
+  const submitAuth = () => {
+    const email = (emailEl.value || '').trim().toLowerCase();
+    const pass = passEl.value || '';
+    if(!email || !pass){ setAuthMsg('Preencha e-mail e senha.'); return; }
+    if(!ALLOWED_EMAILS.includes(email)){
+      setAuthMsg('E-mail não autorizado para este painel.');
+      return;
+    }
+    if(pass.length < 6){ setAuthMsg('A senha precisa ter pelo menos 6 caracteres.'); return; }
+
+    btn.disabled = true;
+    setAuthMsg(isSignupMode ? 'Criando conta…' : 'Entrando…', true);
+
+    const req = isSignupMode
+      ? fbAuth.createUserWithEmailAndPassword(email, pass)
+      : fbAuth.signInWithEmailAndPassword(email, pass);
+
+    req.then(() => {
+      setAuthMsg('');
+      btn.disabled = false;
+    }).catch(err => {
+      btn.disabled = false;
+      const code = err.code || '';
+      if(code === 'auth/email-already-in-use') setAuthMsg('Este e-mail já está cadastrado. Clique em Entrar.');
+      else if(code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') setAuthMsg('E-mail ou senha incorretos.');
+      else setAuthMsg('Erro: ' + (err.message || code));
+    });
+  };
+
+  btn.onclick = submitAuth;
+  passEl.onkeydown = e => { if(e.key === 'Enter') submitAuth(); };
+  emailEl.onkeydown = e => { if(e.key === 'Enter') passEl.focus(); };
+}
+setupAuthUI();
+
 fbAuth.onAuthStateChanged(user=>{
-  const oldBtn = document.getElementById('fbLoginBtn');
   if(user){
-    if(oldBtn) oldBtn.remove();
+    const em = (user.email || '').toLowerCase();
+    if(!ALLOWED_EMAILS.includes(em)){
+      fbAuth.signOut();
+      setAuthMsg('E-mail não autorizado.');
+      lockShow();
+      return;
+    }
+    lockHide();
     conectarFirebase(user);
   } else {
+    ref = null;
     status();
-    setTimeout(()=>{
-      if(!fbAuth.currentUser && !document.getElementById('fbLoginBtn')){
-        const btn = document.createElement('button');
-        btn.id = 'fbLoginBtn';
-        btn.className='btn s p';
-        btn.textContent='Conectar nuvem';
-        btn.onclick=()=>{
-          modal('<h3>Sincronizar com Firebase</h3><label>E-mail<input type="email" id="fbE" placeholder="seu@email.com"></label><label>Senha<input type="password" id="fbP"></label>',()=>{
-            const em=$('#fbE').value.trim(), pw=$('#fbP').value;
-            fbAuth.signInWithEmailAndPassword(em,pw)
-              .then(()=>{toast('Conectado à nuvem!'); btn.remove();})
-              .catch(err=>toast('Erro ao entrar: '+err.message));
-          },'Entrar');
-        };
-        const chips = $('.chips');
-        if(chips) chips.appendChild(btn);
-      }
-    }, 800);
+    lockShow();
   }
 });
 
@@ -1508,7 +1639,7 @@ document.addEventListener('click',e=>{
     backup:()=>copy(JSON.stringify(S),'Backup copiado. Guarde em um arquivo de texto.'),
     wipe:()=>modal('<h3>Apagar tudo?</h3><p>Todos os registros voltam ao padrão. Faça um backup antes.</p>',()=>{S=blank();applyPlan(S,makePlan(S,S.cfg.plan));commit();toast('Dados apagados')},'Apagar tudo'),
     import:()=>doImport(),
-    lockNow:()=>lockShow(),
+    lockNow:()=>{ fbAuth.signOut().then(()=>{ setAuthMsg('Você saiu da conta.', true); lockShow(); }); },
     bkpFile:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='painel-estudos-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();lsSet('painel-bkp',today());toast('Backup baixado. Guarde o arquivo em um lugar seguro (Drive, e-mail, pen drive).')},
     pinSave:async()=>{const a=$('#pin-a').value,n=$('#pin-n').value,c=$('#pin-c').value,m=$('#pinMsg');
       if((await pinHash(a))!==pinTarget()){m.textContent='O PIN atual não confere.';return}
@@ -1596,30 +1727,24 @@ async function appTick(){if(!DESK||!DESK.app)return;const p=pend().length,tk=S.t
   try{if(await DESK.permissions.state('notifications')==='granted'&&lsGet('painel-notif')!==today()&&(p||tk)){await DESK.notification.show({body:'Hoje: '+tk+' tarefas do cronograma e '+p+' revisões pendentes. Bons estudos!'});lsSet('painel-notif',today())}}catch(e){}}
 (async()=>{try{if(!window.claude)return;DESK=await claude.use('desktop');if(DESK&&DESK.app)DESK.app.dock.setIcon(drawIcon()).catch(()=>{});appBox();appTick()}catch(e){}})();
 
-/* ================= PIN ================= */
-const PIN0='38f4c84428ea126509c082f1c508bd07ca3c85fd4ac2528043f4db568afe4017';
-let pinBuf='',pinFails=0,pinWait=0;
-async function pinHash(p){const t='painel-estudos:'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
-const pinTarget=()=>S.cfg.pinH||PIN0;
-function lockShow(){pinBuf='';drawPins();const n=S.cfg.provaData?diffD(today(),S.cfg.provaData):0,h=new Date().getHours();
-  $('#lkHi').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'! Bons estudos.';
-  $('#lkSub').textContent=(n>0?(S.cfg.prova||'Prova')+' · faltam '+n+' dias. ':'')+'Digite seu PIN para entrar.';
-  $('#lock').hidden=false;$('#appRoot').setAttribute('aria-hidden','true');try{sessionStorage.removeItem('painel-un')}catch(e){}}
-function lockHide(){$('#lock').hidden=true;$('#appRoot').removeAttribute('aria-hidden');try{sessionStorage.setItem('painel-un','1')}catch(e){}}
-function drawPins(){$$('#pins i').forEach((x,i)=>x.classList.toggle('on',i<pinBuf.length))}
-async function pinKey(k){if(Date.now()<pinWait)return;const msg=$('#lkMsg');
-  if(k==='b')pinBuf=pinBuf.slice(0,-1);else if(k==='c')pinBuf='';else if(/^\d$/.test(k)&&pinBuf.length<4)pinBuf+=k;
-  msg.textContent='';drawPins();if(pinBuf.length<4)return;
-  const ok=(await pinHash(pinBuf))===pinTarget();
-  if(ok){pinFails=0;setTimeout(lockHide,120);return}
-  pinFails++;const el=$('#pins');el.classList.remove('err');void el.offsetWidth;el.classList.add('err');pinBuf='';setTimeout(drawPins,250);
-  if(pinFails>=5){pinWait=Date.now()+30000;pinFails=0;msg.textContent='Muitas tentativas. Aguarde 30 segundos.';$$('#pad button').forEach(b=>b.disabled=true);setTimeout(()=>{$$('#pad button').forEach(b=>b.disabled=false);msg.textContent=''},30000)}
-  else msg.textContent='PIN incorreto. Tente de novo.'}
-$('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pinKey(b.dataset.k)});
-document.addEventListener('keydown',e=>{if($('#lock').hidden)return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('b');else if(e.key==='Escape')pinKey('c')});
-let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30*60000&&$('#lock').hidden)lockShow()});
-let unl=false;try{unl=sessionStorage.getItem('painel-un')==='1'}catch(e){}
-if(unl)lockHide();else lockShow();
+/* ================= Login/Bloqueio Firebase ================= */
+function lockShow(){
+  const lk = document.getElementById('lock');
+  if(lk) lk.hidden = false;
+  const root = document.getElementById('appRoot');
+  if(root) root.setAttribute('aria-hidden','true');
+  const h = new Date().getHours();
+  const hi = document.getElementById('lkHi');
+  if(hi) hi.textContent = (h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'! Painel de Estudos';
+}
+function lockHide(){
+  const lk = document.getElementById('lock');
+  if(lk) lk.hidden = true;
+  const root = document.getElementById('appRoot');
+  if(root) root.removeAttribute('aria-hidden');
+}
+async function pinHash(p){return p}
+const pinTarget=()=>'';
 
 /* ================= início ================= */
 setInterval(()=>{if(T.run&&T.mode==='pomo'&&elap()>=tgt()){phaseEnd();return}if(T.run||UI.view==='sessao')drawTimer()},500);
