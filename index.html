@@ -20,7 +20,22 @@
    COLOUR branco e rosado bem claro, tinta ameixa, rosa como acento, lilás de apoio
    TYPE Plus Jakarta Sans em todos os pesos
    LAYOUT menu lateral fixo + área de cartões; no celular o menu vira gaveta */
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f9,#151217);--side:light-dark(#ffffff,#1b171e);--pn:light-dark(#ffffff,#211c25);--ink:light-dark(#2b2330,#f1eaf2);--mut:light-dark(#83788a,#a99fae);--ln:light-dark(#f0e6ec,#352d39);--pk:light-dark(#c6457a,#f28cb5);--onpk:light-dark(#ffffff,#2b1520);--rs:light-dark(#fde9f1,#3a2330);--lv:light-dark(#8467cc,#b9a2f0);--ls:light-dark(#f0eafb,#2d2640);--ok:light-dark(#2c8c6e,#6cd0ad);--wn:light-dark(#b87213,#f2b25e);--bd:light-dark(#cc4653,#f08890)}
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe8f4,#140f1d);
+  --side:light-dark(#fbf8fe,#1b1428);
+  --pn:light-dark(#ffffff,#231a34);
+  --ink:light-dark(#23192d,#f5effa);
+  --mut:light-dark(#675a75,#b8acc7);
+  --ln:light-dark(#d8cae4,#3a2c54);
+  --pk:light-dark(#b8336a,#f48fb8);
+  --onpk:light-dark(#ffffff,#260f1b);
+  --rs:light-dark(#f8e2ec,#3c1f31);
+  --lv:light-dark(#6d48b8,#c1a8f8);
+  --ls:light-dark(#e9dff8,#31254a);
+  --ok:light-dark(#227d60,#6cd0ad);
+  --wn:light-dark(#a6620b,#f2b25e);
+  --bd:light-dark(#bd3847,#f38b96)
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -30,6 +45,13 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800}h2{font-size:20px;font-weight:
 .num{font-weight:800;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Contraste refinado e seletor de tema */
+.pn{box-shadow:0 6px 20px rgba(45,24,68,.07);border-color:var(--ln)}
+.side{box-shadow:2px 0 18px rgba(45,24,68,.05)}
+.chip{font-weight:600;box-shadow:0 2px 8px rgba(45,24,68,.05)}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{border-color:var(--pk);background:var(--rs);color:var(--pk)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -111,7 +133,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800}h2{font-size:20px;font-weight:
 <div>
   <div class="mtop"><button class="btn s" data-act="menu" aria-label="Abrir menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="mTitle">Painel de Estudos</span></div>
   <main class="main">
-    <div class="hdr"><div><h1 id="vTitle">Dashboard</h1><p id="vSub"></p></div><div class="chips"><button class="chip" data-go="ajustes" id="cd">Defina a data da prova</button><span class="chip" id="st"><span class="dot"></span>Carregando…</span></div></div>
+    <div class="hdr"><div><h1 id="vTitle">Dashboard</h1><p id="vSub"></p></div><div class="chips"><button class="chip" data-go="ajustes" id="cd">Defina a data da prova</button><button class="theme-toggle" id="themeBtn" type="button" title="Alternar tema claro/escuro">🌗 Tema</button><span class="chip" id="st"><span class="dot"></span>Carregando…</span></div></div>
     <div class="banner" id="ban" hidden><span>Você está vendo <b>dados de exemplo</b>. Ao limpar, suas disciplinas e metas continuam.</span><button class="btn s p" data-act="clearEx">Começar do zero</button></div>
     <div id="view"></div>
   </main>
@@ -287,13 +309,13 @@ const TIPOS=['Teoria','Questões','Revisão','Lei seca'];
 const COLS=['#e8679a','#8f73d6','#3fae93','#ef9d55','#5a98d8','#d4ae3f','#c475b6','#45adbb','#e07766','#7385db','#86b85f','#ad8a70'];
 const col=m=>COLS[(m&&m.c||0)%COLS.length];
 const stat=p=>p>=80?['t-ok','Bom','var(--ok)']:p>=70?['t-wn','Atenção','var(--wn)']:['t-bd','Reforçar','var(--bd)'];
-const IC={dashboard:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',sessao:'M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',historico:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',disciplinas:'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',planner:'M3 6h18v15H3zM3 10h18M8 3v4M16 3v4',ciclo:'M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5',quadro:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',edital:'M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',revisoes:'M4 4v6h6M20 20v-6h-6M19 9a8 8 0 0 0-14-3L4 10M5 15a8 8 0 0 0 14 3l1-4',simulados:'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',painel:'M3 3v18h18M7 15v3M12 10v8M17 6v12',taf:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',habitos:'M4 4h16v16H4zM8 12l3 3 5-6',leiseca:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',erros:'M12 3l10 18H2zM12 10v4M12 17v.5',ajustes:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4'};
+const IC={dashboard:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',sessao:'M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',historico:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',disciplinas:'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',planner:'M3 6h18v15H3zM3 10h18M8 3v4M16 3v4',ciclo:'M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5',quadro:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',edital:'M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',revisoes:'M4 4v6h6M20 20v-6h-6M19 9a8 8 0 0 0-14-3L4 10M5 15a8 8 0 0 0 14 3l1-4',sm2:'M12 2a10 10 0 1 0 10 10H12V2zm0 0a10 10 0 0 1 10 10',simulados:'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',painel:'M3 3v18h18M7 15v3M12 10v8M17 6v12',taf:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',habitos:'M4 4h16v16H4zM8 12l3 3 5-6',leiseca:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',erros:'M12 3l10 18H2zM12 10v4M12 17v.5',ajustes:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4'};
 const svgI=k=>'<svg viewBox="0 0 24 24"><path d="'+IC[k]+'"/></svg>';
 
 /* ================= views ================= */
 IC.cronograma='M3 6h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h4M7 17.5h8';
-const VIEWS={dashboard:['Dashboard','Seu dia de estudos em um só lugar'],sessao:['Sessão de estudo','Cronômetro e registro do que você estudou'],historico:['Histórico','Todas as sessões registradas'],disciplinas:['Disciplinas','Matérias, cores e metas semanais'],planner:['Meu planner','O cronograma do dia a dia, tarefa por tarefa'],cronograma:['Editais e cronograma','Envie editais e gere seu cronograma de teoria, questões e lei seca'],ciclo:['Ciclo de estudo','Quanto cada matéria já recebeu nesta semana'],quadro:['Quadro horário','Sua rotina fixa da semana'],edital:['Edital verticalizado','Marque o que fez: as revisões são agendadas sozinhas'],revisoes:['Revisões','Revisão espaçada do que você já estudou'],simulados:['Simulados','Notas e evolução, com a regra de cada banca'],painel:['Painel de controle','Visão geral do seu desempenho'],taf:['TAF','Treino para o teste de aptidão física'],habitos:['Controle de hábitos','A rotina que sustenta a aprovação'],leiseca:['Lei seca','Leitura, memorização e questões por lei'],erros:['Caderno de erros','Cada erro vira um bizu'],ajustes:['Ajustes','Metas, prova e backup']};
-const NAV=[['','dashboard'],['Estudo','sessao','historico','disciplinas'],['Planejamento','cronograma','planner','edital','ciclo','quadro'],['Acompanhamento','revisoes','simulados','painel','taf','habitos'],['Memorização','leiseca','erros'],['','ajustes']];
+const VIEWS={dashboard:['Dashboard','Seu dia de estudos em um só lugar'],sessao:['Sessão de estudo','Cronômetro e registro do que você estudou'],historico:['Histórico','Todas as sessões registradas'],disciplinas:['Disciplinas','Matérias, cores e metas semanais'],planner:['Meu planner','O cronograma do dia a dia, tarefa por tarefa'],cronograma:['Editais e cronograma','Envie editais e gere seu cronograma de teoria, questões e lei seca'],ciclo:['Ciclo de estudo','Quanto cada matéria já recebeu nesta semana'],quadro:['Quadro horário','Sua rotina fixa da semana'],edital:['Edital verticalizado','Marque o que fez: as revisões são agendadas sozinhas'],revisoes:['Revisões','Revisão espaçada do que você já estudou'],sm2:['Revisão SM-2','Algoritmo inteligente por acerto, flashcard e domínio'],simulados:['Simulados','Notas e evolução, com a regra de cada banca'],painel:['Painel de controle','Visão geral do seu desempenho'],taf:['TAF','Treino para o teste de aptidão física'],habitos:['Controle de hábitos','A rotina que sustenta a aprovação'],leiseca:['Lei seca','Leitura, memorização e questões por lei'],erros:['Caderno de erros','Cada erro vira um bizu'],ajustes:['Ajustes','Metas, prova e backup']};
+const NAV=[['','dashboard'],['Estudo','sessao','historico','disciplinas'],['Planejamento','cronograma','planner','edital','ciclo','quadro'],['Acompanhamento','revisoes','sm2','simulados','painel','taf','habitos'],['Memorização','leiseca','erros'],['','ajustes']];
 const TRK={teo:'Teoria',qst:'Questões',ls:'Lei seca'};
 
 /* ================= editais embutidos ================= */
@@ -902,7 +924,7 @@ function blank(){const s={v:3,exemplo:false,cfg:{metaQ:50,metaMin:240,prova:'Pol
   mats:[],ses:[],rev:[],err:[],tasks:[],quadro:[],edital:[],sim:[],editais:[mkEdital('Policial Penal PE – Cebraspe 2026','foco',ED_PPPE),mkEdital('Polícia Penal RN 2026 (base)','base',ED_PPRN)],
   taf:{ex:[['Barra fixa','rep',6,true],['Flexão de braço','rep',25,true],['Abdominal em 1 min','rep',35,true],['Corrida de 12 min','m',2400,true]].map(([n,u,meta,maior])=>({id:uid(),n,u,meta,maior})),reg:[]},
   hab:{list:['Acordar às 5h','Lei seca 30 min','Treino físico','Revisão do dia','Dormir 7h ou mais'].map(n=>({id:uid(),n})),log:{}},
-  leis:[['CF/88',250],['Código Penal',361],['Lei de Drogas (11.343/06)',75],['LEP (7.210/84)',204]].map(([n,tot])=>({id:uid(),n,tot,st:{}})),cards:[]};
+  leis:[['CF/88',250],['Código Penal',361],['Lei de Drogas (11.343/06)',75],['LEP (7.210/84)',204]].map(([n,tot])=>({id:uid(),n,tot,st:{}})),cards:[],sm2:[]};
   topicsFrom(s,s.editais[0]);s.mats.forEach(m=>m.h=2);return s}
 const CARDS0=[[0,'1º','A República Federativa do Brasil, formada pela união indissolúvel dos Estados e Municípios e do Distrito Federal, constitui-se em Estado Democrático de Direito e tem como fundamentos: I - a soberania; II - a cidadania; III - a dignidade da pessoa humana; IV - os valores sociais do trabalho e da livre iniciativa; V - o pluralismo político.'],
  [0,'5º, caput','Todos são iguais perante a lei, sem distinção de qualquer natureza, garantindo-se aos brasileiros e aos estrangeiros residentes no País a inviolabilidade do direito à vida, à liberdade, à igualdade, à segurança e à propriedade, nos termos seguintes:'],
@@ -966,6 +988,7 @@ function normalizeState(s){
   if(!s.hab.list.length)s.hab.list=b.hab.list;
   s.leis=ensureArr(s.leis).map(l=>({...l,st:(l&&typeof l.st==='object'&&l.st)||{}}));
   s.cards=ensureArr(s.cards);
+  s.sm2=ensureArr(s.sm2);
   return s;
 }
 function migrate(o){
@@ -1044,7 +1067,7 @@ function status(){
 }
 
 // Chaves modulares: cada seção salva e carrega de forma independente no Firebase
-const MOD_KEYS = ['cfg', 'mats', 'ses', 'rev', 'err', 'tasks', 'quadro', 'edital', 'sim', 'editais', 'taf', 'hab', 'leis', 'cards'];
+const MOD_KEYS = ['cfg', 'mats', 'ses', 'rev', 'err', 'tasks', 'quadro', 'edital', 'sim', 'editais', 'taf', 'hab', 'leis', 'cards', 'sm2'];
 let lastSnap = {};
 let dirtyKeys = new Set();
 
@@ -1479,6 +1502,85 @@ function vRevisoes(){const t=today(),late=S.rev.filter(r=>!r.ok&&r.due<t),hj=S.r
   return `<div class="two"><div class="pn"><h2>Fila de revisões</h2><p class="sm mut" style="margin:6px 0 0">Intervalos: ${S.cfg.rev.join(', ')} dias após o estudo · ${S.rev.filter(r=>r.ok).length} concluídas</p>${sec('Atrasadas',late,'Nenhuma atrasada.')}${sec('Hoje',hj,'Nada para hoje.')}${sec('Próximos 7 dias',nx,'Nada agendado.')}</div>
   <div class="pn"><h2>Agendar revisão</h2><form class="g" id="rf" style="margin-top:10px"><label>Disciplina<select id="rf-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="rf-a" list="assL" required></label><label>Data do estudo<input type="date" id="rf-d" value="${today()}"></label><button class="btn p">Agendar ${S.cfg.rev.length} revisões</button></form></div></div>`}
 
+
+/* ================= revisão inteligente SM-2 ================= */
+const SM2_CARDS = {
+  errei: ['Errei', 1],
+  mais_ou_menos: ['Mais ou menos tranquilo', 1],
+  tranquilo: ['Tranquilo', 3],
+  muito_simples: ['Muito simples', 4]
+};
+function calcSM2(intervaloAtual, efAtual, acertoPct, card, dominio){
+  const dom = Math.max(1, Math.min(5, Number(dominio) || 3));
+  const deltaDom = (dom - 3) * 0.05;
+  let ef = Number(efAtual) || 2.5;
+  if(acertoPct < 60 || card === 'errei'){
+    ef = Math.max(1.3, Math.round((ef - 0.25 + deltaDom) * 100) / 100);
+    return {intervalo: 1, ef};
+  }
+  if(acertoPct > 80) ef = Math.min(3.5, Math.round((ef + 0.10 + deltaDom) * 100) / 100);
+  else ef = Math.max(1.3, Math.min(3.5, Math.round((ef + deltaDom) * 100) / 100));
+  if(intervaloAtual <= 1){
+    const base = (SM2_CARDS[card] || SM2_CARDS.errei)[1];
+    return {intervalo: base, ef};
+  }
+  const mult = acertoPct <= 80 ? 0.85 : 1.15;
+  return {intervalo: Math.max(1, Math.round(intervaloAtual * ef * mult)), ef};
+}
+function agendarSM2(dataEstudo, item, acertoPct, card, dominio){
+  const r = calcSM2(item.intervalo || 0, item.ef || 2.5, acertoPct, card, dominio);
+  const next = addD(dataEstudo || today(), r.intervalo);
+  return {intervalo: r.intervalo, ef: r.ef, due: next, last: dataEstudo || today(), acerto: acertoPct, card, dominio};
+}
+function vSm2(){
+  const t = today();
+  const list = [...S.sm2].sort((a,b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  const hj = list.filter(x => x.due <= t).length;
+  const rows = list.length ? list.map(x => {
+    const late = diffD(x.due, t);
+    const st = late > 0 ? ['t-bd', 'atrasada ' + late + 'd'] : late === 0 ? ['t-pk', 'hoje'] : ['t-ok', 'em ' + fmtD(x.due)];
+    return `<div class="li">
+      <div>
+        <b>${esc(x.a)}</b> <span class="tag ${st[0]}">${st[1]}</span>
+        <div class="sm mut"><span class="sw" style="background:${matC(x.m)}"></span> ${esc(matN(x.m))} · intervalo: <b>${x.intervalo}d</b> · EF: <b>${Number(x.ef).toFixed(2)}</b>${x.acerto !== undefined ? ' · último: ' + x.acerto + '%' : ''}</div>
+      </div>
+      <div class="row">
+        <button class="btn s p" data-act="sm2Rev" data-id="${x.id}">Registrar revisão</button>
+        <button class="btn s x" data-act="del" data-l="sm2" data-id="${x.id}" aria-label="Excluir">✕</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty">Nenhum assunto cadastrado na revisão SM-2 ainda.</div>';
+  return `<div class="kpis">
+    ${kpi('Para revisar hoje', hj, 'revisoes', hj ? 'pk' : 'lv')}
+    ${kpi('Total de assuntos', list.length, 'edital', 'lv')}
+    ${kpi('EF médio', list.length ? (list.reduce((s,x)=>s+(x.ef||2.5),0)/list.length).toFixed(2) : '2.50', 'sm2', 'pk')}
+  </div>
+  <div class="two mt">
+    <div class="pn">
+      <div class="hh"><h2>Assuntos programados</h2><span class="sm mut">Ordenados por urgência</span></div>
+      ${rows}
+    </div>
+    <div class="pn">
+      <h2>Novo assunto / 1ª revisão</h2>
+      <form class="g" id="sm2f" style="margin-top:10px">
+        <label>Disciplina<select id="sm2-m">${mOpts(UI.lastM)}</select></label>
+        <label>Assunto<input id="sm2-a" list="assL" placeholder="Ex.: Inquérito Policial" required></label>
+        <div class="row">
+          <label>Acerto (%)<input type="number" min="0" max="100" id="sm2-p" value="80" required></label>
+          <label>Domínio (1–5)<input type="number" min="1" max="5" id="sm2-d" value="3" required></label>
+        </div>
+        <label>Resultado do flashcard<select id="sm2-c">
+          <option value="errei">Errei (1 dia)</option>
+          <option value="mais_ou_menos">Mais ou menos tranquilo (1 dia)</option>
+          <option value="tranquilo" selected>Tranquilo (3 dias)</option>
+          <option value="muito_simples">Muito simples (4 dias)</option>
+        </select></label>
+        <button class="btn p">Salvar e agendar</button>
+      </form>
+    </div>
+  </div>`;
+}
+
 /* ================= simulados ================= */
 function vSimulados(){const l=[...S.sim].sort((a,b)=>a.d<b.d?-1:1),last=l.slice(-10),mx=100;
   const nota=x=>x.b==='Cebraspe'?Math.round((x.c-x.e)/x.tot*100):pct(x.c,x.tot);
@@ -1574,6 +1676,7 @@ function vAjustes(){const c=S.cfg;return `<div class="two"><div class="pn g"><h2
   <label>Intervalos de revisão (dias)<input data-cfg="rev" value="${c.rev.join(', ')}"></label><label>Pomodoro: foco e pausa (min)<span class="row" style="flex-wrap:nowrap;margin-top:4px"><input type="number" min="5" data-cfg="foco" value="${c.foco}" aria-label="Foco"><input type="number" min="1" data-cfg="pausa" value="${c.pausa}" aria-label="Pausa"></span></label></div><p class="sm mut" style="margin:0">Salvo na hora.</p></div>
   <div class="pn g"><h2>Backup e importação</h2><div class="row">${STANDALONE?'<button class="btn p" data-act="bkpFile">Baixar backup (arquivo)</button>':''}<button class="btn" data-act="backup">Copiar backup (JSON)</button><label class="btn" style="color:var(--ink);font-size:15px">Restaurar de arquivo<input type="file" accept=".json,application/json" id="bkpIn" hidden></label><button class="btn x" data-act="wipe">Apagar tudo</button></div>
   ${STANDALONE?'<p class="sm mut" style="margin:0">Último backup em arquivo: '+(lsGet('painel-bkp')?fmtD(lsGet('painel-bkp')):'nunca')+'. Os dados desta versão ficam só neste navegador: baixe um backup toda semana.</p>':''}<label>Colar backup JSON ou CSV de questões<textarea id="imp" placeholder="data;disciplina;assunto;banca;feitas;acertos;minutos&#10;06/12/2026;Direito Penal;Teoria do crime;Cebraspe;20;15;40"></textarea></label><div><button class="btn p" data-act="import">Importar</button></div><p class="sm" id="impMsg" style="margin:0"></p></div></div>
+  <div class="pn mt"><h2>Paleta e contraste</h2><p class="sm mut" style="margin:6px 0 12px">Escolha o tom de fundo e acento mantendo a delicadeza feminina com maior contraste.</p><div class="row"><button type="button" class="btn s" data-pal="ameixa" style="border-color:var(--pk)">Ameixa & Rosa (padrão)</button><button type="button" class="btn s" data-pal="uva" style="border-color:var(--pk)">Uva Real & Lilás</button><button type="button" class="btn s" data-pal="rosado" style="border-color:var(--pk)">Rosé Velvet & Vinho</button></div></div>
   <div class="pn mt"><h2>PIN de acesso</h2><p class="sm mut" style="margin:6px 0 10px">O painel pede o PIN ao abrir e depois de 30 minutos fora. Use “Bloquear painel” no menu para travar na hora.</p><div class="row"><label>PIN atual<input type="password" inputmode="numeric" maxlength="4" id="pin-a" autocomplete="off"></label><label>Novo PIN<input type="password" inputmode="numeric" maxlength="4" id="pin-n" autocomplete="off"></label><label>Confirmar<input type="password" inputmode="numeric" maxlength="4" id="pin-c" autocomplete="off"></label><button class="btn p" data-act="pinSave">Trocar PIN</button></div><p class="sm" id="pinMsg" style="margin:8px 0 0;color:var(--bd)"></p></div>
   ${STANDALONE?`<div class="pn mt"><h2>Usar como aplicativo</h2><div class="half" style="margin-top:10px"><div><h3>No computador</h3><p class="sm mut" style="margin:6px 0 0">No Chrome ou no Edge, clique no ícone de instalar na barra de endereço (ou menu ⋮ → Transmitir, salvar e compartilhar → Instalar página como app). O painel ganha ícone e janela própria e funciona até sem internet.</p></div><div><h3>No celular</h3><p class="sm mut" style="margin:6px 0 10px">Abra o link no navegador e use “Adicionar à tela inicial” (iPhone: Safari → Compartilhar). Cada aparelho guarda os próprios dados: para levar de um para outro, baixe o backup aqui e use “Restaurar de arquivo” no outro.</p><div class="row"><code style="font-size:13.5px;background:var(--bg);padding:8px 10px;border-radius:8px;flex:1 1 14em;overflow-wrap:anywhere">${esc(APP_URL)}</code><button class="btn s p" data-act="appLink">Copiar link</button></div></div></div>`:`<div class="pn mt"><h2>Usar como aplicativo</h2><div class="half" style="margin-top:10px">
     <div><h3>No computador</h3><p class="sm mut" style="margin:6px 0 10px">Abra esta página no aplicativo Claude para computador e instale: ela ganha janela e ícone próprios, contador de revisões no ícone e lembrete diário.</p><div id="appInfo"></div></div>
@@ -1583,7 +1686,7 @@ function vAjustes(){const c=S.cfg;return `<div class="two"><div class="pn g"><h2
 /* ================= navegação ================= */
 function renderNav(){const p=pend().length;$('#nav').innerHTML=NAV.map(([sec,...vs])=>(sec?'<div class="sec">'+sec+'</div>':'<div style="height:6px"></div>')+vs.map(v=>'<a class="nl'+(UI.view===v?' on':'')+'" href="#'+v+'">'+svgI(v)+VIEWS[v][0]+(v==='revisoes'&&p?'<span class="badge">'+p+'</span>':'')+'</a>').join('')).join('')}
 function renderTop(){const c=S.cfg;$('#ban').hidden=!S.exemplo;if(c.provaData){const n=diffD(today(),c.provaData);$('#cd').innerHTML=esc(c.prova||'Prova')+' · '+(n>0?'faltam <b>'+n+'</b> dias':n===0?'<b>é hoje!</b>':'prova realizada')}else $('#cd').textContent='Defina a data da prova'}
-const R={dashboard:vDashboard,sessao:vSessao,historico:vHistorico,disciplinas:vDisciplinas,planner:vPlanner,ciclo:vCiclo,quadro:vQuadro,edital:vEdital,cronograma:vCronograma,revisoes:vRevisoes,simulados:vSimulados,painel:vPainel,taf:vTaf,habitos:vHabitos,leiseca:vLeiseca,erros:vErros,ajustes:vAjustes};
+const R={dashboard:vDashboard,sessao:vSessao,historico:vHistorico,disciplinas:vDisciplinas,planner:vPlanner,ciclo:vCiclo,quadro:vQuadro,edital:vEdital,cronograma:vCronograma,revisoes:vRevisoes,sm2:vSm2,simulados:vSimulados,painel:vPainel,taf:vTaf,habitos:vHabitos,leiseca:vLeiseca,erros:vErros,ajustes:vAjustes};
 function render(){
   try{
     const v=VIEWS[UI.view]?UI.view:'dashboard';UI.view=v;
@@ -1628,6 +1731,28 @@ document.addEventListener('click',e=>{
     undo:()=>{if(undo){undo();undo=null;$('#toast').hidden=true}},
     mClose:()=>{$('#modal').hidden=true},
     del:()=>delFrom(S[b.dataset.l],id,LBL[b.dataset.l]||'Item'),
+    sm2Rev:()=>{
+      const x = S.sm2.find(i => i.id === id); if(!x) return;
+      modal(`<h3>Revisar: ${esc(x.a)}</h3>
+        <div class="row">
+          <label>Acerto (%)<input type="number" min="0" max="100" id="sm2m-p" value="${x.acerto ?? 80}"></label>
+          <label>Domínio (1–5)<input type="number" min="1" max="5" id="sm2m-d" value="${x.dominio ?? 3}"></label>
+        </div>
+        <label>Flashcard<select id="sm2m-c">
+          <option value="errei">Errei</option>
+          <option value="mais_ou_menos">Mais ou menos tranquilo</option>
+          <option value="tranquilo" selected>Tranquilo</option>
+          <option value="muito_simples">Muito simples</option>
+        </select></label>`, () => {
+          const p = Number($('#sm2m-p').value) || 0;
+          const d = Number($('#sm2m-d').value) || 3;
+          const c = $('#sm2m-c').value;
+          const res = agendarSM2(today(), x, p, c, d);
+          Object.assign(x, res);
+          commit();
+          toast('Próxima revisão em ' + fmtD(res.due) + ' (' + res.intervalo + 'd · EF ' + res.ef.toFixed(2) + ')');
+      }, 'Confirmar revisão');
+    },
     revOk:()=>{const r=S.rev.find(x=>x.id===id);if(!r)return;r.ok=true;r.fd=today();commit();const more=S.rev.some(x=>x.top&&x.top===r.top&&x.trk===r.trk&&!x.ok);if(r.top&&!more)toast('Última revisão feita. Quer rever de novo?',()=>{S.rev.push({id:uid(),top:r.top,trk:r.trk,m:r.m,a:r.a,due:addD(today(),30),e:r.e+1,ok:false});commit();toast('Nova revisão em '+fmtD(addD(today(),30)))},'Rever em 30 dias');else toast('Revisão concluída',()=>{r.ok=false;commit()})},
     revAd:()=>{const r=S.rev.find(x=>x.id===id);if(r){r.due=addD(r.due<today()?today():r.due,1);commit()}},
     tkOk:()=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const tp=t.top&&S.edital.find(x=>x.id===t.top);if(tp){const on=!t.ok;setDone(tp,t.trk,on?today():'');commit();if(on)toast(TRK[t.trk]+' concluída: revisões agendadas para '+S.cfg.rev.map(n=>fmtD(addD(today(),n))).join(', '))}else{t.ok=!t.ok;commit()}},
@@ -1709,6 +1834,16 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
     if(r==='4'||r==='8')for(let i=1;i<+r;i++)dl.push(addD(d,7*i));if(r==='d5'){dl.length=0;const ws=wkStart(d);for(let i=0;i<5;i++)dl.push(addD(ws,i))}
     dl.forEach(x=>S.tasks.push({id:uid(),d:x,...base}));UI.pd=d;commit();toast(dl.length>1?dl.length+' tarefas criadas':'Tarefa adicionada')}
   if(f==='qf'){const i=V('qf-i'),fi=V('qf-f');if(!i||!fi||fi<=i){toast('O fim precisa ser depois do início');return}UI.lastM=V('qf-m');S.quadro.push({id:uid(),dia:N('qf-dia'),ini:i,fim:fi,m:V('qf-m')});commit()}
+  if(f==='sm2f'){
+    const m=V('sm2-m'),a=V('sm2-a').trim(),p=N('sm2-p'),d=N('sm2-d'),c=V('sm2-c');
+    if(!a)return; UI.lastM=m;
+    const item={id:uid(),m,a,intervalo:0,ef:2.5,revs:0};
+    const res=agendarSM2(today(),item,p,c,d);
+    Object.assign(item,res,{revs:1});
+    S.sm2.push(item); commit();
+    toast('Agendado para '+fmtD(res.due)+' ('+res.intervalo+'d · EF '+res.ef.toFixed(2)+')');
+    return;
+  }
   if(f==='rf'){const a=V('rf-a').trim();if(!a)return;const n=S.rev.length;addRevs(V('rf-m'),a,V('rf-d')||today());commit();toast(S.rev.length>n?'Revisões agendadas':'Esse assunto já tem revisões pendentes')}
   if(f==='smf'){const tot=N('sm-t'),c=N('sm-c'),b=V('sm-b');let er=$('#sm-e').value===''?(b==='Cebraspe'?0:tot-c):N('sm-e');if(c+er>tot||!tot){$('#smMsg').textContent='Acertos + erros não pode passar do total.';return}S.sim.push({id:uid(),d:V('sm-d')||today(),n:V('sm-n').trim(),b,tot,c,e:er,min:N('sm-min')});commit();toast('Simulado registrado')}
   if(f==='tff'){const x=S.taf.ex.find(t=>t.id===V('tff-e'));if(!x)return;const v=parseV(V('tff-v'),x.u);if(!v||isNaN(v)){toast('Resultado inválido');return}S.taf.reg.push({id:uid(),d:V('tff-d')||today(),ex:x.id,v});commit();toast('Treino registrado')}
@@ -1786,6 +1921,58 @@ function lockHide(){
 }
 async function pinHash(p){return p}
 const pinTarget=()=>'';
+
+
+const THEME_KEY = 'painel-estudos-theme';
+const PALETTE_KEY = 'painel-estudos-palette';
+const PALETTES = {
+  ameixa: {
+    name: 'Ameixa & Rosa (padrão)',
+    light: { bg:'#efe8f4', side:'#fbf8fe', pn:'#ffffff', ink:'#23192d', mut:'#675a75', ln:'#d8cae4', pk:'#b8336a', rs:'#f8e2ec', lv:'#6d48b8', ls:'#e9dff8' },
+    dark:  { bg:'#140f1d', side:'#1b1428', pn:'#231a34', ink:'#f5effa', mut:'#b8acc7', ln:'#3a2c54', pk:'#f48fb8', rs:'#3c1f31', lv:'#c1a8f8', ls:'#31254a' }
+  },
+  uva: {
+    name: 'Uva Real & Lilás',
+    light: { bg:'#e7def2', side:'#f8f5fc', pn:'#ffffff', ink:'#1f142e', mut:'#5e4f73', ln:'#cbb9e3', pk:'#9c3673', rs:'#f5dfec', lv:'#5a35a6', ls:'#e1d4f6' },
+    dark:  { bg:'#110b1c', side:'#181029', pn:'#221738', ink:'#f6f0ff', mut:'#b9a8d4', ln:'#3f2b63', pk:'#eb84c2', rs:'#3d1c33', lv:'#b899f7', ls:'#322152' }
+  },
+  rosado: {
+    name: 'Rosé Velvet & Vinho',
+    light: { bg:'#f2e3ea', side:'#fdf8fa', pn:'#ffffff', ink:'#2b1622', mut:'#735263', ln:'#e2c2d1', pk:'#a82b5e', rs:'#fae0ea', lv:'#7c439c', ls:'#f0e0f7' },
+    dark:  { bg:'#190d15', side:'#22121d', pn:'#2d1827', ink:'#fff0f6', mut:'#cfb0bf', ln:'#4f2943', pk:'#f588b4', rs:'#451d30', lv:'#c99cf0', ls:'#3b224a' }
+  }
+};
+function getPrefTheme(){
+  const saved = localStorage.getItem(THEME_KEY);
+  if(saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function applyThemeAndPalette(){
+  const modeTheme = getPrefTheme();
+  const palKey = localStorage.getItem(PALETTE_KEY) || 'ameixa';
+  const pal = PALETTES[palKey] || PALETTES.ameixa;
+  const vars = pal[modeTheme] || pal.light;
+  document.documentElement.dataset.theme = modeTheme;
+  const r = document.documentElement.style;
+  Object.entries(vars).forEach(([k,v]) => r.setProperty('--'+k, v));
+  const btn = document.getElementById('themeBtn');
+  if(btn) btn.textContent = modeTheme === 'dark' ? '☀️ Claro' : '🌙 Escuro';
+}
+applyThemeAndPalette();
+document.addEventListener('click', e => {
+  if(e.target && e.target.id === 'themeBtn'){
+    const cur = getPrefTheme();
+    localStorage.setItem(THEME_KEY, cur === 'dark' ? 'light' : 'dark');
+    applyThemeAndPalette();
+  }
+  const pb = e.target.closest('[data-pal]');
+  if(pb){
+    localStorage.setItem(PALETTE_KEY, pb.dataset.pal);
+    applyThemeAndPalette();
+    render();
+    toast('Paleta aplicada: ' + (PALETTES[pb.dataset.pal]?.name || pb.dataset.pal));
+  }
+});
 
 /* ================= início ================= */
 setInterval(()=>{if(T.run&&T.mode==='pomo'&&elap()>=tgt()){phaseEnd();return}if(T.run||UI.view==='sessao')drawTimer()},500);
