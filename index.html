@@ -942,9 +942,35 @@ function sample(){
   CARDS0.forEach(([li,art,txt],i)=>s.cards.push({id:uid(),lei:s.leis[li].id,art,txt,box:i%4,due:i%3?today():addD(today(),2),hit:i,miss:i%2}));
   applyPlan(s,makePlan(s,s.cfg.plan));
   return s}
+function ensureArr(v){
+  if(Array.isArray(v))return v;
+  if(v&&typeof v==='object')return Object.values(v);
+  return [];
+}
+function normalizeState(s){
+  const b=blank();
+  s.cfg={...b.cfg,...(s.cfg||{}),plan:{...PLAN0(),...((s.cfg&&s.cfg.plan)||{}),dur:{...PLAN0().dur,...(((s.cfg&&s.cfg.plan&&s.cfg.plan.dur))||{})}}};
+  if(!Array.isArray(s.cfg.rev)||!s.cfg.rev.length)s.cfg.rev=[1,7,30];
+  s.mats=ensureArr(s.mats);
+  s.ses=ensureArr(s.ses);
+  s.rev=ensureArr(s.rev);
+  s.err=ensureArr(s.err);
+  s.tasks=ensureArr(s.tasks);
+  s.quadro=ensureArr(s.quadro);
+  s.edital=ensureArr(s.edital).map(t=>({...t,det:ensureArr(t.det)}));
+  s.sim=ensureArr(s.sim);
+  s.editais=ensureArr(s.editais).map(e=>({...e,discs:ensureArr(e.discs).map(d=>({...d,itens:ensureArr(d.itens)}))}));
+  s.taf={ex:ensureArr(s.taf&&s.taf.ex),reg:ensureArr(s.taf&&s.taf.reg)};
+  if(!s.taf.ex.length)s.taf.ex=b.taf.ex;
+  s.hab={list:ensureArr(s.hab&&s.hab.list),log:(s.hab&&typeof s.hab.log==='object'&&s.hab.log)|| {}};
+  if(!s.hab.list.length)s.hab.list=b.hab.list;
+  s.leis=ensureArr(s.leis).map(l=>({...l,st:(l&&typeof l.st==='object'&&l.st)||{}}));
+  s.cards=ensureArr(s.cards);
+  return s;
+}
 function migrate(o){
   if(!o||typeof o!=='object')return sample();
-  if(o.v===3)return o;
+  if(o.v===3)return normalizeState(o);
   if(o.exemplo)return sample();
   const b=blank();
   if(o.v===2){['ses','rev','err','tasks','quadro','sim','taf','hab','leis','cards'].forEach(k=>{if(o[k])b[k]=o[k]});b.cfg={...b.cfg,...o.cfg,plan:PLAN0()};if(!o.cfg.provaData){b.cfg.prova='Polícia Penal PE (Cebraspe)';b.cfg.provaData='2027-03-21'}
@@ -1094,7 +1120,7 @@ function pullFirebase(manual){
           }
         });
         if(changed){
-          S = migrate(S);
+          S = normalizeState(S);
           lsSet(LS, S);
           updateSnapshot();
           dirtyKeys.clear();
@@ -1489,7 +1515,7 @@ function vPainel(){const f=UI.dPer?addD(today(),-(UI.dPer-1)):'0',L=S.ses.filter
 const fmtV=(v,u)=>u==='s'?Math.floor(v/60)+':'+pad(Math.round(v%60)):u==='m'?nf(v)+' m':v+' rep';
 const parseV=(s,u)=>{s=String(s).trim();if(u==='s'&&s.includes(':')){const[a,b]=s.split(':').map(Number);return a*60+(b||0)}return +s.replace(',','.')};
 function vTaf(){return `<p class="sm mut" style="margin:-8px 0 14px">Metas de exemplo: ajuste conforme a tabela do seu edital.</p>
-  <div class="kpis">${S.taf.ex.map(x=>{const rs=S.taf.reg.filter(r=>r.ex===x.id).sort((a,b)=>a.d<b.d?-1:1),best=rs.length?(x.maior?Math.max(...rs.map(r=>r.v)):Math.min(...rs.map(r=>r.v))):null,last=rs[rs.length-1],p=best==null?0:Math.min(100,Math.round((x.maior?best/x.meta:x.meta/best)*100)),mxv=Math.max(x.meta,...rs.map(r=>r.v),1);
+  <div class="kpis">${S.taf.ex.map(x=>{const rs=S.taf.reg.filter(r=>r.ex===x.id).sort((a,b)=>a.d<b.d?-1:1),best=rs.length?(x.maior?Math.max(...rs.map(r=>r.v)):Math.min(...rs.map(r=>r.v))):null,last=rs[rs.length-1],p=best==null?0:Math.min(100,Math.round((x.meta?(x.maior?best/x.meta:x.meta/best):0)*100)),mxv=Math.max(x.meta,...rs.map(r=>r.v),1);
     return '<div class="pn"><div class="hh" style="margin:0 0 6px"><h3>'+esc(x.n)+'</h3><button class="btn s x" data-act="tafDel" data-id="'+x.id+'" aria-label="Remover exercício">✕</button></div><div class="num" style="font-size:28px">'+(best==null?'–':fmtV(best,x.u))+'</div><div class="sm mut">melhor marca · meta '+fmtV(x.meta,x.u)+(x.maior?'':' (menor é melhor)')+'</div><span class="trk" style="margin:10px 0"><i style="width:'+p+'%;background:'+(p>=100?'var(--ok)':'var(--pk)')+'"></i></span><div style="display:flex;gap:4px;align-items:flex-end;height:44px">'+rs.slice(-8).map(r=>'<span title="'+fmtD(r.d)+': '+fmtV(r.v,x.u)+'" style="flex:1;border-radius:4px 4px 0 0;background:var(--ls);height:'+Math.max(6,r.v/mxv*100)+'%"></span>').join('')+'</div><div class="sm mut" style="margin-top:6px">'+(last?'Último: '+fmtV(last.v,x.u)+' em '+fmtD(last.d):'Sem registros')+(p>=100?' · <b style="color:var(--ok)">meta batida</b>':'')+'</div></div>'}).join('')}</div>
   <div class="two mt"><div class="pn"><h2>Registrar treino</h2><form class="form" id="tff" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))"><label class="wa">Exercício<select id="tff-e">${opts(S.taf.ex.map(x=>[x.id,x.n]),'')}</select></label><label>Data<input type="date" id="tff-d" value="${today()}"></label><label>Resultado<input id="tff-v" placeholder="rep, metros ou mm:ss" required></label><div class="wa"><button class="btn p">Registrar</button></div></form>
     <h3 style="margin-top:18px">Novo exercício</h3><form class="form" id="tfx" style="margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))"><label class="wa">Nome<input id="tfx-n" placeholder="Ex.: Corrida de 50 m" required></label><label>Unidade<select id="tfx-u">${opts([['rep','repetições'],['m','metros'],['s','tempo (mm:ss)']],'rep')}</select></label><label>Meta<input id="tfx-m" required placeholder="Ex.: 7 ou 0:08"></label><label class="chk wa"><input type="checkbox" id="tfx-x" checked> Maior resultado é melhor</label><div class="wa"><button class="btn l">Adicionar exercício</button></div></form></div>
@@ -1558,9 +1584,18 @@ function vAjustes(){const c=S.cfg;return `<div class="two"><div class="pn g"><h2
 function renderNav(){const p=pend().length;$('#nav').innerHTML=NAV.map(([sec,...vs])=>(sec?'<div class="sec">'+sec+'</div>':'<div style="height:6px"></div>')+vs.map(v=>'<a class="nl'+(UI.view===v?' on':'')+'" href="#'+v+'">'+svgI(v)+VIEWS[v][0]+(v==='revisoes'&&p?'<span class="badge">'+p+'</span>':'')+'</a>').join('')).join('')}
 function renderTop(){const c=S.cfg;$('#ban').hidden=!S.exemplo;if(c.provaData){const n=diffD(today(),c.provaData);$('#cd').innerHTML=esc(c.prova||'Prova')+' · '+(n>0?'faltam <b>'+n+'</b> dias':n===0?'<b>é hoje!</b>':'prova realizada')}else $('#cd').textContent='Defina a data da prova'}
 const R={dashboard:vDashboard,sessao:vSessao,historico:vHistorico,disciplinas:vDisciplinas,planner:vPlanner,ciclo:vCiclo,quadro:vQuadro,edital:vEdital,cronograma:vCronograma,revisoes:vRevisoes,simulados:vSimulados,painel:vPainel,taf:vTaf,habitos:vHabitos,leiseca:vLeiseca,erros:vErros,ajustes:vAjustes};
-function render(){const v=UI.view;$('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#mTitle').textContent=VIEWS[v][0];
-  renderNav();renderTop();$('#view').innerHTML=R[v]()+'<datalist id="assL">'+assuntos().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>';
-  if(v==='sessao')drawTimer();if(v==='edital')edRes();if(v==='cronograma'){plPrev();upPrev()}if(v==='ajustes')appBox();if(v==='historico')hRes();if(v==='erros')eList()}
+function render(){
+  try{
+    const v=VIEWS[UI.view]?UI.view:'dashboard';UI.view=v;
+    $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#mTitle').textContent=VIEWS[v][0];
+    renderNav();renderTop();
+    $('#view').innerHTML=R[v]()+'<datalist id="assL">'+assuntos().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>';
+    if(v==='sessao')drawTimer();if(v==='edital')edRes();if(v==='cronograma'){plPrev();upPrev()}if(v==='ajustes')appBox();if(v==='historico')hRes();if(v==='erros')eList();
+  }catch(err){
+    console.error('Erro ao renderizar aba',UI.view,err);
+    $('#view').innerHTML='<div class="pn"><h2>Ops, houve um erro ao abrir esta aba</h2><p class="sm mut" style="margin:8px 0">'+esc(err&&err.message||String(err))+'</p><button class="btn p" data-go="dashboard">Voltar ao Dashboard</button></div>';
+  }
+}
 function route(){const h=location.hash.slice(1);UI.view=VIEWS[h]?h:'dashboard';$('#side').classList.remove('open');$('#veil').classList.remove('on');render();window.scrollTo(0,0)}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
 
@@ -1574,6 +1609,12 @@ const LBL={rev:'Revisão',ses:'Sessão',tasks:'Tarefa',quadro:'Bloco',edital:'T�
 
 /* ================= cliques ================= */
 window.addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.nl[href^="#"]');
+  if(!a)return;
+  const target=a.getAttribute('href').slice(1);
+  if(VIEWS[target]&&location.hash==='#'+target){e.preventDefault();route();}
+});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
   const sg=e.target.closest('.seg button');if(sg){const p=sg.parentElement.id;
