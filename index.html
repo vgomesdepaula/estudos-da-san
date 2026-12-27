@@ -314,7 +314,7 @@ const svgI=k=>'<svg viewBox="0 0 24 24"><path d="'+IC[k]+'"/></svg>';
 
 /* ================= views ================= */
 IC.cronograma='M3 6h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h4M7 17.5h8';
-const VIEWS={dashboard:['Dashboard','Seu dia de estudos em um só lugar'],sessao:['Sessão de estudo','Cronômetro e registro do que você estudou'],historico:['Histórico','Todas as sessões registradas'],disciplinas:['Disciplinas','Matérias, cores e metas semanais'],planner:['Meu planner','O cronograma do dia a dia, tarefa por tarefa'],cronograma:['Editais e cronograma','Envie editais e gere seu cronograma de teoria, questões e lei seca'],ciclo:['Ciclo de estudo','Quanto cada matéria já recebeu nesta semana'],quadro:['Quadro horário','Sua rotina fixa da semana'],edital:['Edital verticalizado','Marque o que fez: as revisões são agendadas sozinhas'],revisoes:['Revisões','Revisão espaçada do que você já estudou'],sm2:['Revisão SM-2','Algoritmo inteligente por acerto, flashcard e domínio'],simulados:['Simulados','Notas e evolução, com a regra de cada banca'],painel:['Painel de controle','Visão geral do seu desempenho'],taf:['TAF','Treino para o teste de aptidão física'],habitos:['Controle de hábitos','A rotina que sustenta a aprovação'],leiseca:['Lei seca','Leitura, memorização e questões por lei'],erros:['Caderno de erros','Cada erro vira um bizu'],ajustes:['Ajustes','Metas, prova e backup']};
+const VIEWS={dashboard:['Dashboard','Seu dia de estudos em um só lugar'],sessao:['Sessão de estudo','Cronômetro e registro do que você estudou'],historico:['Histórico','Todas as sessões registradas'],disciplinas:['Disciplinas','Matérias, cores e metas semanais'],planner:['Meu planner','O cronograma do dia a dia, tarefa por tarefa'],cronograma:['Editais e cronograma','Envie editais e gere seu cronograma de teoria, questões e lei seca'],ciclo:['Ciclo de estudo','Quanto cada matéria já recebeu nesta semana'],quadro:['Quadro horário','Sua rotina fixa da semana'],edital:['Edital verticalizado','Marque o que fez: as revisões são agendadas sozinhas'],revisoes:['Revisões','Revisão espaçada do que você já estudou'],sm2:['Revisão por acerto','Revisão espaçada baseada apenas no percentual de acerto em questões'],simulados:['Simulados','Notas e evolução, com a regra de cada banca'],painel:['Painel de controle','Visão geral do seu desempenho'],taf:['TAF','Treino para o teste de aptidão física'],habitos:['Controle de hábitos','A rotina que sustenta a aprovação'],leiseca:['Lei seca','Leitura, memorização e questões por lei'],erros:['Caderno de erros','Cada erro vira um bizu'],ajustes:['Ajustes','Metas, prova e backup']};
 const NAV=[['','dashboard'],['Estudo','sessao','historico','disciplinas'],['Planejamento','cronograma','planner','edital','ciclo','quadro'],['Acompanhamento','revisoes','sm2','simulados','painel','taf','habitos'],['Memorização','leiseca','erros'],['','ajustes']];
 const TRK={teo:'Teoria',qst:'Questões',ls:'Lei seca'};
 
@@ -924,7 +924,7 @@ function blank(){const s={v:3,exemplo:false,cfg:{metaQ:50,metaMin:240,prova:'Pol
   mats:[],ses:[],rev:[],err:[],tasks:[],quadro:[],edital:[],sim:[],editais:[mkEdital('Policial Penal PE – Cebraspe 2026','foco',ED_PPPE),mkEdital('Polícia Penal RN 2026 (base)','base',ED_PPRN)],
   taf:{ex:[['Barra fixa','rep',6,true],['Flexão de braço','rep',25,true],['Abdominal em 1 min','rep',35,true],['Corrida de 12 min','m',2400,true]].map(([n,u,meta,maior])=>({id:uid(),n,u,meta,maior})),reg:[]},
   hab:{list:['Acordar às 5h','Lei seca 30 min','Treino físico','Revisão do dia','Dormir 7h ou mais'].map(n=>({id:uid(),n})),log:{}},
-  leis:[['CF/88',250],['Código Penal',361],['Lei de Drogas (11.343/06)',75],['LEP (7.210/84)',204]].map(([n,tot])=>({id:uid(),n,tot,st:{}})),cards:[],sm2:[]};
+  leis:[['CF/88',250],['Código Penal',361],['Lei de Drogas (11.343/06)',75],['LEP (7.210/84)',204]].map(([n,tot])=>({id:uid(),n,tot,st:{}})),cards:[],sm2:[],revPct:[]};
   topicsFrom(s,s.editais[0]);s.mats.forEach(m=>m.h=2);return s}
 const CARDS0=[[0,'1º','A República Federativa do Brasil, formada pela união indissolúvel dos Estados e Municípios e do Distrito Federal, constitui-se em Estado Democrático de Direito e tem como fundamentos: I - a soberania; II - a cidadania; III - a dignidade da pessoa humana; IV - os valores sociais do trabalho e da livre iniciativa; V - o pluralismo político.'],
  [0,'5º, caput','Todos são iguais perante a lei, sem distinção de qualquer natureza, garantindo-se aos brasileiros e aos estrangeiros residentes no País a inviolabilidade do direito à vida, à liberdade, à igualdade, à segurança e à propriedade, nos termos seguintes:'],
@@ -989,6 +989,7 @@ function normalizeState(s){
   s.leis=ensureArr(s.leis).map(l=>({...l,st:(l&&typeof l.st==='object'&&l.st)||{}}));
   s.cards=ensureArr(s.cards);
   s.sm2=ensureArr(s.sm2);
+  s.revPct=ensureArr(s.revPct);
   return s;
 }
 function migrate(o){
@@ -1067,7 +1068,7 @@ function status(){
 }
 
 // Chaves modulares: cada seção salva e carrega de forma independente no Firebase
-const MOD_KEYS = ['cfg', 'mats', 'ses', 'rev', 'err', 'tasks', 'quadro', 'edital', 'sim', 'editais', 'taf', 'hab', 'leis', 'cards', 'sm2'];
+const MOD_KEYS = ['cfg', 'mats', 'ses', 'rev', 'err', 'tasks', 'quadro', 'edital', 'sim', 'editais', 'taf', 'hab', 'leis', 'cards', 'sm2', 'revPct'];
 let lastSnap = {};
 let dirtyKeys = new Set();
 
@@ -1503,124 +1504,197 @@ function vRevisoes(){const t=today(),late=S.rev.filter(r=>!r.ok&&r.due<t),hj=S.r
   <div class="pn"><h2>Agendar revisão</h2><form class="g" id="rf" style="margin-top:10px"><label>Disciplina<select id="rf-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="rf-a" list="assL" required></label><label>Data do estudo<input type="date" id="rf-d" value="${today()}"></label><button class="btn p">Agendar ${S.cfg.rev.length} revisões</button></form></div></div>`}
 
 
-/* ================= revisão inteligente SM-2 ================= */
-const SM2_LABELS = {
-  errei: 'Errei',
-  dificil: 'Difícil',
-  bom: 'Bom',
-  facil: 'Fácil'
+/* ================= revisão espaçada por acerto ================= */
+const REV_PCT_DEFAULT = {
+  limites: [60, 80, 90],          // [média, boa, ótima]
+  primeira: [2, 4, 7, 10],        // faixa 0, 1, 2, 3 (dias)
+  multiplicadores: [1.5, 2, 2.5], // faixa 1, 2, 3
+  recomeco: 2,                    // faixa 0 após a 1ª revisão (dias)
+  teto: 60                        // intervalo máximo (dias)
 };
 
-function qualidadeSM2(acertoPct, card){
-  const a = Math.max(0, Math.min(100, Number(acertoPct) || 0));
-  // Se não houver avaliação de flashcard, deriva a qualidade apenas do percentual de acerto
-  if(!card){
-    if(a < 50) return 1;
-    if(a < 60) return 2;
-    if(a < 70) return 3;
-    if(a < 85) return 4;
-    return 5;
+function getCfgRevPct() {
+  if (!S.cfg.revPct) {
+    S.cfg.revPct = {
+      limites: [...REV_PCT_DEFAULT.limites],
+      primeira: [...REV_PCT_DEFAULT.primeira],
+      multiplicadores: [...REV_PCT_DEFAULT.multiplicadores],
+      recomeco: REV_PCT_DEFAULT.recomeco,
+      teto: REV_PCT_DEFAULT.teto
+    };
   }
-  if(card === 'errei' || a < 50) return 1;
-  if(card === 'dificil' || a < 65) return 3;
-  if(card === 'bom' || a < 85) return 4;
-  return 5;
+  return S.cfg.revPct;
 }
 
-function agendarSM2(dataEstudo, item, acertoPct, card){
-  const q = qualidadeSM2(acertoPct, card);
-  let ef = Number(item.ef);
-  if(!ef || isNaN(ef)) ef = 2.5;
-  let reps = Number(item.reps) || 0;
-  let intervalo = Number(item.intervalo) || 0;
-
-  if(q < 3){
-    reps = 0;
-    intervalo = 1;
-    ef = Math.max(1.3, Math.round((ef - 0.2) * 100) / 100);
-  } else {
-    if(reps === 0) intervalo = 1;
-    else if(reps === 1) intervalo = 6;
-    else intervalo = Math.max(1, Math.round(intervalo * ef));
-    reps += 1;
-    ef = ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
-    ef = Math.max(1.3, Math.round(ef * 100) / 100);
-    if(card === 'facil' && acertoPct >= 85 && reps >= 2){
-      intervalo = Math.round(intervalo * 1.15);
-    }
+function validarConfigRevPct(cfg) {
+  const erros = [];
+  if (!cfg || !Array.isArray(cfg.limites) || cfg.limites.length !== 3) {
+    return ['Informe exatamente 3 limites de faixa.'];
   }
-
-  const base = dataEstudo || today();
-  const due = addD(base, intervalo);
-  return {
-    intervalo,
-    ef,
-    reps,
-    q,
-    due,
-    last: base,
-    acerto: Number(acertoPct) || 0,
-    card: card || ''
-  };
+  const [l1, l2, l3] = cfg.limites.map(Number);
+  if ([l1, l2, l3].some(v => isNaN(v) || v < 1 || v > 100)) {
+    erros.push('Os limites de faixa devem estar entre 1 e 100.');
+  } else if (!(l1 < l2 && l2 < l3)) {
+    erros.push('Os limites devem estar em ordem crescente.');
+  }
+  if (!Array.isArray(cfg.primeira) || cfg.primeira.length !== 4 || cfg.primeira.some(v => !(Number(v) > 0))) {
+    erros.push('Os 4 intervalos da primeira revisão devem ser maiores que zero.');
+  }
+  if (!Array.isArray(cfg.multiplicadores) || cfg.multiplicadores.length !== 3 || cfg.multiplicadores.some(v => !(Number(v) > 0))) {
+    erros.push('Os 3 multiplicadores devem ser maiores que zero.');
+  }
+  if (!(Number(cfg.recomeco) > 0)) {
+    erros.push('O intervalo de recomeço deve ser maior que zero.');
+  }
+  if (!(Number(cfg.teto) > 0)) {
+    erros.push('O teto máximo deve ser maior que zero.');
+  }
+  return erros;
 }
 
-function vSm2(){
+function faixaDeAcerto(acerto, limites) {
+  const a = Number(acerto);
+  if (a < limites[0]) return 0;
+  if (a < limites[1]) return 1;
+  if (a < limites[2]) return 2;
+  return 3;
+}
+
+function calcularNovoIntervalo(cfg, item, acerto) {
+  const faixa = faixaDeAcerto(acerto, cfg.limites);
+  const sessoes = item ? (Number(item.sessoes) || 0) : 0;
+  if (sessoes === 0) {
+    return Math.min(cfg.teto, Math.round(Number(cfg.primeira[faixa])));
+  }
+  if (faixa === 0) {
+    return Math.min(cfg.teto, Math.round(Number(cfg.recomeco)));
+  }
+  const anterior = Number(item.intervaloAtual) || Number(cfg.primeira[faixa]);
+  const mult = Number(cfg.multiplicadores[faixa - 1]);
+  const bruto = Math.round(anterior * mult);
+  return Math.max(1, Math.min(cfg.teto, bruto));
+}
+
+function agendarRevisaoPorAcerto(cfg, itemAtual, dados, dataHoje) {
+  const acerto = Math.max(0, Math.min(100, Number(dados.acerto)));
+  const intervalo = calcularNovoIntervalo(cfg, itemAtual, acerto);
+  const dataAgendada = addD(dataHoje, intervalo);
+
+  const entrada = { data: dataHoje, acerto, intervalo, dataAgendada };
+  const base = itemAtual
+    ? { ...itemAtual, historico: [...(itemAtual.historico || [])] }
+    : {
+        id: dados.id || uid(),
+        disciplinaId: dados.disciplinaId,
+        nome: dados.nome.trim(),
+        sessoes: 0,
+        ultimoAcerto: 0,
+        intervaloAtual: 0,
+        dataAgendada: dataHoje,
+        historico: []
+      };
+
+  base.sessoes += 1;
+  base.ultimoAcerto = acerto;
+  base.intervaloAtual = intervalo;
+  base.dataAgendada = dataAgendada;
+  base.historico.push(entrada);
+  return base;
+}
+
+function vSm2() {
   const t = today();
-  const list = [...S.sm2].sort((a,b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
-  const hj = list.filter(x => x.due <= t).length;
-  const rows = list.length ? list.map(x => {
-    const rem = diffD(t, x.due);
-    const badge = rem <= 0
-      ? '<span class="tag t-pk">Hoje</span>'
-      : '<span class="tag t-ok">Em ' + rem + (rem === 1 ? ' dia' : ' dias') + '</span>';
-    const cardInfo = x.card && SM2_LABELS[x.card] ? ' · Card: ' + SM2_LABELS[x.card] : '';
-    return `<div class="li">
-      <div>
-        <b>${esc(x.a)}</b> ${badge}
-        <div class="sm mut">
-          <span class="sw" style="background:${matC(x.m)}"></span> ${esc(matN(x.m))}
-          · Próx.: <b>${fmtD(x.due)}</b> (${rem <= 0 ? (rem === 0 ? 'vence hoje' : 'atrasada ' + Math.abs(rem) + 'd') : 'faltam ' + rem + 'd'})
-          · EF: <b>${Number(x.ef || 2.5).toFixed(2)}</b>
-          ${x.acerto !== undefined ? ' · Acerto: ' + x.acerto + '%' : ''}${cardInfo}
-        </div>
-      </div>
-      <div class="row">
-        <button class="btn s p" data-act="sm2Rev" data-id="${x.id}">Avaliar revisão</button>
-        <button class="btn s x" data-act="del" data-l="sm2" data-id="${x.id}" aria-label="Excluir">✕</button>
-      </div>
-    </div>`;
-  }).join('') : '<div class="empty">Nenhum assunto cadastrado na revisão SM-2 ainda.</div>';
+  const cfg = getCfgRevPct();
+  const list = [...(S.revPct || [])].sort((a, b) => a.dataAgendada.localeCompare(b.dataAgendada));
 
-  return `<div class="kpis">
-    ${kpi('Para revisar hoje', hj, 'revisoes', hj ? 'pk' : 'lv')}
-    ${kpi('Total de assuntos', list.length, 'edital', 'lv')}
-    ${kpi('EF médio', list.length ? (list.reduce((s,x)=>s+(Number(x.ef)||2.5),0)/list.length).toFixed(2) : '2.50', 'sm2', 'pk')}
-  </div>
-  <div class="two mt">
-    <div class="pn">
-      <div class="hh"><h2>Assuntos programados</h2><span class="sm mut">Ordenados por próxima revisão</span></div>
-      ${rows}
-    </div>
-    <div class="pn">
-      <h2>Novo assunto / 1ª revisão</h2>
-      <p class="sm mut" style="margin:6px 0 0">O algoritmo SM-2 calcula a próxima data automaticamente.</p>
-      <form class="g" id="sm2f" style="margin-top:12px">
-        <label>Disciplina<select id="sm2-m">${mOpts(UI.lastM)}</select></label>
-        <label>Assunto<input id="sm2-a" list="assL" placeholder="Ex.: Figuras de linguagem" required></label>
-        <label>Acerto (%)<input type="number" min="0" max="100" id="sm2-p" value="80" required></label>
+  const rows = list.length ? list.map(x => {
+    const rem = diffD(t, x.dataAgendada);
+    const badge = rem < 0
+      ? `<span class="tag t-bd">Atrasada ${Math.abs(rem)}d</span>`
+      : rem === 0
+        ? `<span class="tag t-pk">Hoje</span>`
+        : `<span class="tag t-ok">Em ${rem}d</span>`;
+
+    const histHtml = (x.historico || []).slice().reverse().map(h =>
+      `<div class="sm mut" style="padding:4px 0;border-bottom:1px dashed var(--ln)">
+        ${fmtD(h.data)} · Acerto: <b>${h.acerto}%</b> · Intervalo: ${h.intervalo}d · Próx.: ${fmtD(h.dataAgendada)}
+      </div>`
+    ).join('');
+
+    return `<div class="li" style="flex-direction:column;align-items:stretch">
+      <div class="hh" style="margin:0">
         <div>
-          <div class="sm mut" style="font-weight:600;margin-bottom:6px">Avaliação do flashcard <span style="font-weight:400">(opcional)</span></div>
-          <input type="hidden" id="sm2-c" value="">
-          <div class="seg" id="sm2CardBtns" style="width:100%;display:grid;grid-template-columns:repeat(4,1fr)">
-            <button type="button" data-card="errei">Errei</button>
-            <button type="button" data-card="dificil">Difícil</button>
-            <button type="button" data-card="bom">Bom</button>
-            <button type="button" data-card="facil">Fácil</button>
+          <b>${esc(x.nome)}</b> ${badge}
+          <div class="sm mut">
+            <span class="sw" style="background:${matC(x.disciplinaId)}"></span> ${esc(matN(x.disciplinaId))}
+            · Próx.: <b>${fmtD(x.dataAgendada)}</b>
+            · Intervalo: <b>${x.intervaloAtual}d</b>
+            · Último acerto: <b>${x.ultimoAcerto}%</b>
+            · ${x.sessoes} ${x.sessoes === 1 ? 'sessão' : 'sessões'}
           </div>
         </div>
-        <button class="btn p" type="submit">Salvar e calcular revisão</button>
+        <div class="row">
+          <button class="btn s p" data-act="rpSelect" data-id="${x.id}">Estudar novamente</button>
+          <button class="btn s x" data-act="del" data-l="revPct" data-id="${x.id}" aria-label="Excluir">✕</button>
+        </div>
+      </div>
+      <details style="margin-top:6px">
+        <summary class="sm mut" style="cursor:pointer">Histórico (${(x.historico || []).length})</summary>
+        <div style="margin-top:4px">${histHtml}</div>
+      </details>
+    </div>`;
+  }).join('') : '<div class="empty">Nenhum assunto cadastrado ainda.</div>';
+
+  return `<div class="two">
+    <div class="g">
+      <div class="pn">
+        <div class="hh"><h2>Assuntos programados</h2><span class="sm mut">Ordenados por data</span></div>
+        ${rows}
+      </div>
+      <div class="pn">
+        <details>
+          <summary style="cursor:pointer;font-weight:700;color:var(--pk)">Configurar revisões</summary>
+          <p class="sm mut" style="margin:8px 0 12px">Essas regras valem para as próximas revisões. Revisões já agendadas não mudam.</p>
+          <form class="g" id="rpCfgForm">
+            <h3>Faixas de acerto</h3>
+            <label>Limite inferior da faixa média (%)<input type="number" min="1" max="100" id="rpc-l1" value="${cfg.limites[0]}"></label>
+            <label>Limite da faixa boa (%)<input type="number" min="1" max="100" id="rpc-l2" value="${cfg.limites[1]}"></label>
+            <label>Limite da faixa ótima (%)<input type="number" min="1" max="100" id="rpc-l3" value="${cfg.limites[2]}"></label>
+
+            <h3 style="margin-top:8px">Primeira revisão (dias)</h3>
+            <label>Abaixo do 1º limite<input type="number" min="1" id="rpc-p0" value="${cfg.primeira[0]}"></label>
+            <label>Faixa média<input type="number" min="1" id="rpc-p1" value="${cfg.primeira[1]}"></label>
+            <label>Faixa boa<input type="number" min="1" id="rpc-p2" value="${cfg.primeira[2]}"></label>
+            <label>Faixa ótima<input type="number" min="1" id="rpc-p3" value="${cfg.primeira[3]}"></label>
+
+            <h3 style="margin-top:8px">Revisões seguintes</h3>
+            <label>Faixa média: multiplicador<input type="number" step="0.1" min="0.1" id="rpc-m1" value="${cfg.multiplicadores[0]}"></label>
+            <label>Faixa boa: multiplicador<input type="number" step="0.1" min="0.1" id="rpc-m2" value="${cfg.multiplicadores[1]}"></label>
+            <label>Faixa ótima: multiplicador<input type="number" step="0.1" min="0.1" id="rpc-m3" value="${cfg.multiplicadores[2]}"></label>
+            <label>Abaixo do 1º limite: volta para (dias)<input type="number" min="1" id="rpc-rec" value="${cfg.recomeco}"></label>
+            <label>Intervalo máximo (dias)<input type="number" min="1" id="rpc-teto" value="${cfg.teto}"></label>
+
+            <div class="g" style="margin-top:8px">
+              <button class="btn p" type="submit">Salvar configurações</button>
+              <button class="btn" type="button" data-act="rpResetCfg">Restaurar padrão</button>
+            </div>
+            <p class="sm" id="rpCfgMsg" style="margin:0;color:var(--bd)"></p>
+          </form>
+        </details>
+      </div>
+    </div>
+    <div class="pn">
+      <h2>Registrar estudo</h2>
+      <p class="sm mut" style="margin:6px 0 12px">Informe a disciplina, o assunto e o acerto em questões. O app define a data.</p>
+      <form class="g" id="rpForm">
+        <label>Disciplina<select id="rp-m">${mOpts(UI.lastM)}</select></label>
+        <label>Assunto<input id="rp-a" list="assL" placeholder="ex.: figuras de linguagem" required></label>
+        <label>Acerto em questões (%)<input type="number" min="0" max="100" id="rp-p" placeholder="ex.: 80" required></label>
+        <div class="g" style="margin-top:6px">
+          <button class="btn p" type="submit">Salvar e agendar</button>
+          <button class="btn" type="button" data-act="rpClear">Novo assunto</button>
+        </div>
       </form>
-      <div id="sm2Result" class="sm mut" style="margin-top:10px"></div>
     </div>
   </div>`;
 }
@@ -1775,6 +1849,30 @@ document.addEventListener('click',e=>{
     undo:()=>{if(undo){undo();undo=null;$('#toast').hidden=true}},
     mClose:()=>{$('#modal').hidden=true},
     del:()=>delFrom(S[b.dataset.l],id,LBL[b.dataset.l]||'Item'),
+    rpSelect:()=>{
+      const x = (S.revPct || []).find(i => i.id === id); if(!x) return;
+      const mEl = $('#rp-m'), aEl = $('#rp-a'), pEl = $('#rp-p');
+      if(mEl) mEl.value = x.disciplinaId;
+      if(aEl) aEl.value = x.nome;
+      if(pEl) { pEl.value = ''; pEl.focus(); }
+      toast('Informe o novo acerto para ' + x.nome);
+    },
+    rpClear:()=>{
+      const aEl = $('#rp-a'), pEl = $('#rp-p');
+      if(aEl) { aEl.value = ''; aEl.focus(); }
+      if(pEl) pEl.value = '';
+    },
+    rpResetCfg:()=>{
+      S.cfg.revPct = {
+        limites: [...REV_PCT_DEFAULT.limites],
+        primeira: [...REV_PCT_DEFAULT.primeira],
+        multiplicadores: [...REV_PCT_DEFAULT.multiplicadores],
+        recomeco: REV_PCT_DEFAULT.recomeco,
+        teto: REV_PCT_DEFAULT.teto
+      };
+      commit();
+      toast('Configurações padrão restauradas!');
+    },
     sm2Rev:()=>{
       const x = S.sm2.find(i => i.id === id); if(!x) return;
       modal(`<h3>Avaliar revisão: ${esc(x.a)}</h3>
@@ -1878,6 +1976,43 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
     if(r==='4'||r==='8')for(let i=1;i<+r;i++)dl.push(addD(d,7*i));if(r==='d5'){dl.length=0;const ws=wkStart(d);for(let i=0;i<5;i++)dl.push(addD(ws,i))}
     dl.forEach(x=>S.tasks.push({id:uid(),d:x,...base}));UI.pd=d;commit();toast(dl.length>1?dl.length+' tarefas criadas':'Tarefa adicionada')}
   if(f==='qf'){const i=V('qf-i'),fi=V('qf-f');if(!i||!fi||fi<=i){toast('O fim precisa ser depois do início');return}UI.lastM=V('qf-m');S.quadro.push({id:uid(),dia:N('qf-dia'),ini:i,fim:fi,m:V('qf-m')});commit()}
+  if(f==='rpForm'){
+    const disciplinaId = V('rp-m'), nome = V('rp-a').trim(), acerto = Number(V('rp-p'));
+    if(!nome || isNaN(acerto) || acerto < 0 || acerto > 100){
+      toast('Informe um assunto e acerto entre 0 e 100%.');
+      return;
+    }
+    UI.lastM = disciplinaId;
+    const cfg = getCfgRevPct();
+    const idx = S.revPct.findIndex(x => x.disciplinaId === disciplinaId && norm(x.nome) === norm(nome));
+    const atual = idx >= 0 ? S.revPct[idx] : null;
+    const novo = agendarRevisaoPorAcerto(cfg, atual, { disciplinaId, nome, acerto }, today());
+    if(idx >= 0) S.revPct[idx] = novo;
+    else S.revPct.push(novo);
+    commit();
+    toast('Próxima revisão: ' + fmtD(novo.dataAgendada) + ' (' + novo.intervaloAtual + 'd)');
+    return;
+  }
+  if(f==='rpCfgForm'){
+    const cfg = {
+      limites: [N('rpc-l1'), N('rpc-l2'), N('rpc-l3')],
+      primeira: [N('rpc-p0'), N('rpc-p1'), N('rpc-p2'), N('rpc-p3')],
+      multiplicadores: [N('rpc-m1'), N('rpc-m2'), N('rpc-m3')],
+      recomeco: N('rpc-rec'),
+      teto: N('rpc-teto')
+    };
+    const erros = validarConfigRevPct(cfg);
+    const msg = $('#rpCfgMsg');
+    if(erros.length){
+      if(msg) msg.textContent = erros.join(' ');
+      else toast(erros[0]);
+      return;
+    }
+    S.cfg.revPct = cfg;
+    commit();
+    toast('Configurações de revisão salvas!');
+    return;
+  }
   if(f==='sm2f'){
     const m=V('sm2-m'),a=V('sm2-a').trim(),p=N('sm2-p'),c=V('sm2-c')||'';
     if(!a)return; UI.lastM=m;
