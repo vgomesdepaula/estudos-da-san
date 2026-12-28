@@ -1360,7 +1360,7 @@ function vSessao(){
       <label>Data<input type="date" id="sf-d" value="${esc(dv('d')||today())}"></label>
       <label>Tipo<select id="sf-t">${tOpts(dv('t')||'Questões')}</select></label>
       <label class="wa">Disciplina<select id="sf-m">${mOpts(dv('m')||UI.lastM||T.m)}</select></label>
-      <label class="wa">Assunto<input id="sf-a" list="assL" value="${esc(dv('a'))}" placeholder="Ex.: Teoria do crime"></label>
+      <label class="wa">Assunto<input id="sf-a" value="${esc(dv('a'))}" placeholder="Ex.: Teoria do crime"></label>
       <label>Tempo (min)<input type="number" min="0" id="sf-min" inputmode="numeric" value="${esc(dv('min'))}"></label>
       <label>Páginas lidas<input type="number" min="0" id="sf-pag" inputmode="numeric" value="${esc(dv('pag')||'')}"></label>
       <label>Questões feitas<input type="number" min="0" id="sf-q" inputmode="numeric" value="${esc(dv('q')||'')}"></label>
@@ -1408,7 +1408,7 @@ function vPlanner(){const [y,mo]=UI.pm.split('-').map(Number),first=new Date(y,m
   <div class="pn"><h2>Nova tarefa</h2><form class="form" id="tf" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
     <label>Dia<input type="date" id="tf-d" value="${UI.pd}"></label><label>Horário<input type="time" id="tf-h" value="05:30"></label>
     <label class="wa">Disciplina<select id="tf-m">${mOpts(UI.lastM)}</select></label>
-    <label class="wa">Descrição<input id="tf-x" list="assL" placeholder="Ex.: Lei de Drogas — arts. 28 a 40"></label>
+    <label class="wa">Descrição<input id="tf-x" placeholder="Ex.: Lei de Drogas — arts. 28 a 40"></label>
     <label class="wa">Repetir<select id="tf-r">${opts([['0','Não repetir'],['4','Toda semana, por 4 semanas'],['8','Toda semana, por 8 semanas'],['d5','Seg a sex desta semana']],'0')}</select></label>
     <div class="wa"><button class="btn p">Adicionar ao planner</button></div></form></div></div>`}
 
@@ -1541,7 +1541,7 @@ function vQuadro(){
           <label>Início<input type="time" id="qf-i" value="05:30"></label>
           <label>Fim<input type="time" id="qf-f" value="07:00"></label>
           <label>Disciplina<select id="qf-m">${mOpts(UI.lastM)}</select></label>
-          <label class="wa">Assunto específico (opcional)<input id="qf-a" list="assL" placeholder="Ex.: Figuras de linguagem"></label>
+          <label class="wa">Assunto específico (opcional)<input id="qf-a" placeholder="Ex.: Figuras de linguagem"></label>
           <div class="wa row"><button class="btn p">Adicionar</button></div>
         </form>
       </div>
@@ -1626,7 +1626,7 @@ async function upRead(ai){const msg=$('#upMsg'),f=$('#up-f').files[0];let txt=$(
 function vRevisoes(){const t=today(),late=S.rev.filter(r=>!r.ok&&r.due<t),hj=S.rev.filter(r=>!r.ok&&r.due===t),nx=S.rev.filter(r=>!r.ok&&r.due>t&&r.due<=addD(t,7));
   const sec=(tt,a,e)=>'<h3 style="margin-top:18px">'+tt+' <span class="mut sm">('+a.length+')</span></h3>'+(a.length?a.sort((x,y)=>x.due<y.due?-1:1).map(revRow).join(''):'<p class="sm mut">'+e+'</p>');
   return `<div class="two"><div class="pn"><h2>Fila de revisões</h2><p class="sm mut" style="margin:6px 0 0">Intervalos: ${S.cfg.rev.join(', ')} dias após o estudo · ${S.rev.filter(r=>r.ok).length} concluídas</p>${sec('Atrasadas',late,'Nenhuma atrasada.')}${sec('Hoje',hj,'Nada para hoje.')}${sec('Próximos 7 dias',nx,'Nada agendado.')}</div>
-  <div class="pn"><h2>Agendar revisão</h2><form class="g" id="rf" style="margin-top:10px"><label>Disciplina<select id="rf-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="rf-a" list="assL" required></label><label>Data do estudo<input type="date" id="rf-d" value="${today()}"></label><button class="btn p">Agendar ${S.cfg.rev.length} revisões</button></form></div></div>`}
+  <div class="pn"><h2>Agendar revisão</h2><form class="g" id="rf" style="margin-top:10px"><label>Disciplina<select id="rf-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="rf-a" required></label><label>Data do estudo<input type="date" id="rf-d" value="${today()}"></label><button class="btn p">Agendar ${S.cfg.rev.length} revisões</button></form></div></div>`}
 
 
 /* ================= revisão espaçada por acerto ================= */
@@ -1813,8 +1813,12 @@ function vSm2() {
       <p class="sm mut" style="margin:6px 0 12px">Informe a disciplina, o assunto e o acerto em questões. O app define a data.</p>
       <form class="g" id="rpForm">
         <label>Disciplina<select id="rp-m">${mOpts(UI.lastM)}</select></label>
-        <label>Assunto<input id="rp-a" list="assL" placeholder="ex.: figuras de linguagem" required></label>
-        <label>Acerto em questões (%)<input type="number" min="0" max="100" id="rp-p" placeholder="ex.: 80" required></label>
+        <label>Assunto<input id="rp-a" placeholder="ex.: figuras de linguagem" required></label>
+        <div class="row">
+          <label>Questões feitas<input type="number" min="1" id="rp-q" placeholder="ex.: 30" required></label>
+          <label>Acertos<input type="number" min="0" id="rp-c" placeholder="ex.: 24" required></label>
+        </div>
+        <div id="rp-pct-prev" class="sm mut" style="margin-top:-4px;min-height:20px">Porcentagem calculada: <b>—</b></div>
         <div class="g" style="margin-top:6px">
           <button class="btn p" type="submit">Salvar e agendar</button>
           <button class="btn" type="button" data-act="rpClear">Novo assunto</button>
@@ -1894,10 +1898,7 @@ function vPainel(){
     <div class="heat"><div></div><div class="hm">${mon}</div><div class="hd"><span></span><span>Seg</span><span></span><span>Qua</span><span></span><span>Sex</span><span></span></div><div class="hg">${cells}</div></div>
     <div class="leg">menos <span class="hc"></span><span class="hc l1"></span><span class="hc l2"></span><span class="hc l3"></span><span class="hc l4"></span> mais · pela meta diária de questões</div>
   </div>
-  <div class="pn mt">
-    <div class="hh"><h2>Sessões registradas no período</h2><button class="btn s" data-act="csv">Copiar CSV</button></div>
-    ${sesTable([...L].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0), true)}
-  </div>`}
+`}
 
 /* ================= TAF ================= */
 const fmtV=(v,u)=>u==='s'?Math.floor(v/60)+':'+pad(Math.round(v%60)):u==='m'?nf(v)+' m':v+' rep';
@@ -1951,7 +1952,7 @@ function lsLeis(){return `<div class="pn">${S.leis.map(l=>{const s=leiStats(l);r
 
 /* ================= erros ================= */
 function vErros(){return `<div class="two"><div class="pn"><div class="hh"><h2>Anotações</h2><span class="sm mut">${S.err.length} erros anotados</span></div><div class="row"><label style="flex:2 1 12em">Buscar<input data-ef="s" value="${esc(UI.eS)}" placeholder="Assunto, regra, palavra-chave"></label><label>Disciplina<select data-ef="m">${mOpts(UI.eM,'Todas')}</select></label></div><div id="eList"></div></div>
-  <div class="pn"><h2>Anotar erro</h2><form class="g" id="ef" style="margin-top:10px"><label>Disciplina<select id="ef-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="ef-a" list="assL" required></label><label>Banca<select id="ef-b">${bOpts('Cebraspe')}</select></label><label>O que eu errei<textarea id="ef-e" required></textarea></label><label>Regra certa / bizu<textarea id="ef-r" required></textarea></label><button class="btn p">Salvar no caderno</button></form></div></div>`}
+  <div class="pn"><h2>Anotar erro</h2><form class="g" id="ef" style="margin-top:10px"><label>Disciplina<select id="ef-m">${mOpts(UI.lastM)}</select></label><label>Assunto<input id="ef-a" required></label><label>Banca<select id="ef-b">${bOpts('Cebraspe')}</select></label><label>O que eu errei<textarea id="ef-e" required></textarea></label><label>Regra certa / bizu<textarea id="ef-r" required></textarea></label><button class="btn p">Salvar no caderno</button></form></div></div>`}
 function eList(){const q=UI.eS.toLowerCase(),l=S.err.filter(x=>(!UI.eM||x.m===UI.eM)&&(!q||[x.a,x.e,x.r,matN(x.m)].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.d<b.d?1:-1);
   $('#eList').innerHTML=l.length?l.map(x=>'<div class="ec"><div class="hh" style="margin:0"><div><b>'+esc(x.a)+'</b> <span class="sm mut">'+esc(matN(x.m))+' · '+esc(x.b)+' · '+fmtD(x.d)+'</span></div><span class="sm mut">revisado '+(x.n||0)+'×</span></div><p class="er">'+esc(x.e)+'</p><p class="okk">'+esc(x.r)+'</p><div class="row"><button class="btn s l" data-act="eRev" data-id="'+x.id+'">Revisei</button><button class="btn s x" data-act="del" data-l="err" data-id="'+x.id+'">Excluir</button></div></div>').join(''):'<div class="empty mt">Nenhuma anotação.</div>'}
 
@@ -1978,7 +1979,7 @@ function render(){
     const REMOVED=['dashboard','taf','revisoes','historico','disciplinas','planner','edital','ciclo'];const v=(VIEWS[UI.view]&&!REMOVED.includes(UI.view))?UI.view:'painel';UI.view=v;
     $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#mTitle').textContent=VIEWS[v][0];
     renderNav();renderTop();
-    $('#view').innerHTML=R[v]()+'<datalist id="assL">'+assuntos().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>';
+    $('#view').innerHTML=R[v]()+'';
     if(v==='sessao')drawTimer();if(v==='edital')edRes();if(v==='cronograma'){plPrev();upPrev()}if(v==='ajustes')appBox();if(v==='historico')hRes();if(v==='erros')eList();
   }catch(err){
     console.error('Erro ao renderizar aba',UI.view,err);
@@ -2022,7 +2023,7 @@ document.addEventListener('click',e=>{
           <label>Fim<input type="time" id="qe-f" value="${esc(blk.fim)}"></label>
         </div>
         <label>Disciplina<select id="qe-m">${mOpts(blk.m)}</select></label>
-        <label>Assunto específico<input id="qe-a" list="assL" value="${esc(blk.a || '')}" placeholder="Ex.: Figuras de linguagem"></label>`, () => {
+        <label>Assunto específico<input id="qe-a" value="${esc(blk.a || '')}" placeholder="Ex.: Figuras de linguagem"></label>`, () => {
           const i = $('#qe-i').value, fi = $('#qe-f').value;
           if(!i || !fi || fi <= i){ toast('O fim precisa ser depois do início'); return; }
           blk.dia = Number($('#qe-dia').value);
@@ -2063,7 +2064,7 @@ document.addEventListener('click',e=>{
       const dEstudo = b.dataset.d || today();
       const assDefault = blk.a || '';
       modal(`<h3>Registrar acertos: ${esc(matN(blk.m))}</h3>
-        <label>Assunto<input id="qm-a" list="assL" value="${esc(assDefault)}" placeholder="Ex.: Figuras de linguagem" required></label>
+        <label>Assunto<input id="qm-a" value="${esc(assDefault)}" placeholder="Ex.: Figuras de linguagem" required></label>
         <div class="row">
           <label>Questões feitas<input type="number" min="1" id="qm-q" value="30" required></label>
           <label>Acertos<input type="number" min="0" id="qm-c" value="20" required></label>
@@ -2103,10 +2104,11 @@ document.addEventListener('click',e=>{
       UI.lastM = x.disciplinaId;
       go('sm2');
       setTimeout(() => {
-        const mEl = $('#rp-m'), aEl = $('#rp-a'), pEl = $('#rp-p');
+        const mEl = $('#rp-m'), aEl = $('#rp-a'), qEl = $('#rp-q'), cEl = $('#rp-c');
         if(mEl) mEl.value = x.disciplinaId;
         if(aEl) aEl.value = x.nome;
-        if(pEl) { pEl.value = ''; pEl.focus(); }
+        if(qEl) { qEl.value = ''; qEl.focus(); }
+        if(cEl) cEl.value = '';
       }, 50);
     },
     qDayMove:()=>{
@@ -2136,16 +2138,19 @@ document.addEventListener('click',e=>{
     del:()=>delFrom(S[b.dataset.l],id,LBL[b.dataset.l]||'Item'),
     rpSelect:()=>{
       const x = (S.revPct || []).find(i => i.id === id); if(!x) return;
-      const mEl = $('#rp-m'), aEl = $('#rp-a'), pEl = $('#rp-p');
+      const mEl = $('#rp-m'), aEl = $('#rp-a'), qEl = $('#rp-q'), cEl = $('#rp-c');
       if(mEl) mEl.value = x.disciplinaId;
       if(aEl) aEl.value = x.nome;
-      if(pEl) { pEl.value = ''; pEl.focus(); }
+      if(qEl) { qEl.value = ''; qEl.focus(); }
+      if(cEl) cEl.value = '';
       toast('Informe o novo acerto para ' + x.nome);
     },
     rpClear:()=>{
-      const aEl = $('#rp-a'), pEl = $('#rp-p');
+      const aEl = $('#rp-a'), qEl = $('#rp-q'), cEl = $('#rp-c'), pv = $('#rp-pct-prev');
       if(aEl) { aEl.value = ''; aEl.focus(); }
-      if(pEl) pEl.value = '';
+      if(qEl) qEl.value = '';
+      if(cEl) cEl.value = '';
+      if(pv) pv.innerHTML = 'Porcentagem calculada: <b>—</b>';
     },
     rpResetCfg:()=>{
       S.cfg.revPct = {
@@ -2273,11 +2278,12 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
     dl.forEach(x=>S.tasks.push({id:uid(),d:x,...base}));UI.pd=d;commit();toast(dl.length>1?dl.length+' tarefas criadas':'Tarefa adicionada')}
   if(f==='qf'){const i=V('qf-i'),fi=V('qf-f'),a=($('#qf-a')?V('qf-a').trim():'');if(!i||!fi||fi<=i){toast('O fim precisa ser depois do início');return}UI.lastM=V('qf-m');S.quadro.push({id:uid(),dia:N('qf-dia'),ini:i,fim:fi,m:V('qf-m'),a});commit();toast('Bloco adicionado ao quadro!')}
   if(f==='rpForm'){
-    const disciplinaId = V('rp-m'), nome = V('rp-a').trim(), acerto = Number(V('rp-p'));
-    if(!nome || isNaN(acerto) || acerto < 0 || acerto > 100){
-      toast('Informe um assunto e acerto entre 0 e 100%.');
+    const disciplinaId = V('rp-m'), nome = V('rp-a').trim(), q = Number(V('rp-q')), c = Number(V('rp-c'));
+    if(!nome || !(q > 0) || isNaN(c) || c < 0 || c > q){
+      toast('Informe o assunto e confira questões feitas e acertos.');
       return;
     }
+    const acerto = Math.round((c / q) * 100);
     UI.lastM = disciplinaId;
     const cfg = getCfgRevPct();
     const idx = S.revPct.findIndex(x => x.disciplinaId === disciplinaId && norm(x.nome) === norm(nome));
@@ -2528,6 +2534,24 @@ document.addEventListener('drop', e => {
     toast('Bloco movido para ' + DSEM[newDia] + '!');
   }
   _qDragId = null;
+});
+
+
+document.addEventListener('input', e => {
+  if(e.target.id === 'rp-q' || e.target.id === 'rp-c'){
+    const q = Number($('#rp-q')?.value);
+    const c = Number($('#rp-c')?.value);
+    const pv = $('#rp-pct-prev');
+    if(!pv) return;
+    if(q > 0 && c >= 0 && c <= q && $('#rp-c')?.value !== ''){
+      const p = Math.round((c / q) * 100);
+      pv.innerHTML = 'Porcentagem calculada: <span class="tag ' + stat(p)[0] + '">' + p + '% (' + c + '/' + q + ')</span>';
+    } else if(q > 0 && c > q){
+      pv.innerHTML = '<span style="color:var(--bd)">Acertos não podem ser maiores que o total.</span>';
+    } else {
+      pv.innerHTML = 'Porcentagem calculada: <b>—</b>';
+    }
+  }
 });
 
 /* ================= início ================= */
