@@ -1419,14 +1419,17 @@ function vCiclo(){const w=weekDone(),nx=nextMat(),ws=wkStart(today()),tot=S.mats
   ${S.mats.map(m=>{const d=w[m.id]||0,g=(+m.h||0)*60,f=g?Math.min(100,d/g*100):0;return '<div class="mrow"><span><span class="sw" style="background:'+col(m)+'"></span> '+esc(m.n)+'</span><span class="trk"><i style="width:'+f+'%;background:'+(f>=100?'var(--ok)':col(m))+'"></i></span><span class="r sm">'+fmtMin(d)+' / '+fmtMin(g)+(f>=100?' <span class="tag t-ok">ok</span>':'')+'</span></div>'}).join('')}</div>`}
 
 /* ================= quadro horário ================= */
+function qBlockMin(b){
+  const [h1,m1] = (b.ini||'00:00').split(':').map(Number);
+  const [h2,m2] = (b.fim||'00:00').split(':').map(Number);
+  return Math.max(0, h2*60+m2-h1*60-m1);
+}
 function vQuadro(){
   const mode = UI.quadroView || 'semana';
   const tot = {};
   let all = 0;
   S.quadro.forEach(b => {
-    const [h1,m1] = b.ini.split(':').map(Number);
-    const [h2,m2] = b.fim.split(':').map(Number);
-    const d = Math.max(0, h2*60+m2-h1*60-m1);
+    const d = qBlockMin(b);
     tot[b.m] = (tot[b.m]||0)+d;
     all += d;
   });
@@ -1438,14 +1441,18 @@ function vQuadro(){
   </div>`;
 
   const renderBlk = (b, showDate) => {
+    const dateKey = showDate || today();
+    const isDone = !!(b.doneDates && b.doneDates[dateKey]);
     const assTxt = b.a ? `<div class="sm mut" style="margin-top:2px">${esc(b.a)}</div>` : '';
     const revInfo = b.lastPct !== undefined
       ? `<div class="sm" style="margin-top:3px"><span class="tag ${stat(b.lastPct)[0]}">${b.lastPct}%</span>${b.nextDue ? ` <span class="mut">rev. ${fmtD(b.nextDue)}</span>` : ''}</div>`
       : '';
-    return `<div class="blk" style="border-color:${matC(b.m)};padding-right:34px">
-      <b>${esc(b.ini)}–${esc(b.fim)}</b><br>${esc(matN(b.m))}${assTxt}${revInfo}
-      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn s p" style="min-height:28px;padding:0 9px;font-size:12px" data-act="qRegAcerto" data-id="${b.id}" data-d="${showDate || today()}">Registrar acertos</button>
+    return `<div class="blk${isDone?' ok':''}" draggable="true" data-qdrag="${b.id}" style="border-color:${matC(b.m)};padding-right:34px;cursor:grab;${isDone?'opacity:.68;background:color-mix(in srgb,var(--ok) 10%,var(--pn))':''}">
+      <b>${esc(b.ini)}–${esc(b.fim)}</b>${isDone?' <span class="tag t-ok" style="font-size:11px;padding:1px 6px">Feito</span>':''}<br>${esc(matN(b.m))}${assTxt}${revInfo}
+      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">
+        <button type="button" class="btn s${isDone?'':' l'}" style="min-height:26px;padding:0 8px;font-size:11.5px" data-act="qToggleDone" data-id="${b.id}" data-d="${dateKey}">${isDone?'✓ Feito':'Marcar feito'}</button>
+        <button type="button" class="btn s" style="min-height:26px;padding:0 8px;font-size:11.5px" data-act="qEdit" data-id="${b.id}">Editar</button>
+        <button type="button" class="btn s p" style="min-height:26px;padding:0 8px;font-size:11.5px" data-act="qRegAcerto" data-id="${b.id}" data-d="${dateKey}">Acertos</button>
       </div>
       <button type="button" data-act="del" data-l="quadro" data-id="${b.id}" aria-label="Remover">✕</button>
     </div>`;
@@ -1494,7 +1501,7 @@ function vQuadro(){
         <h3 style="min-width:9em;text-align:center">${MESES[mo-1]} ${y}</h3>
         <button class="btn s" data-act="qMonMove" data-n="1">›</button>
         <button class="btn s" data-act="qMonMove" data-n="0">Hoje</button>
-        <span class="sm mut" style="margin-left:auto"><span class="tag t-pk">Rev.</span> = revisão por acerto</span>
+        <span class="sm mut" style="margin-left:auto">Arraste blocos entre os dias · <span class="tag t-pk">Rev.</span> = revisão por acerto</span>
       </div>
       <div class="cal">
         ${['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'].map(d => '<div class="wh">'+d+'</div>').join('')}
@@ -1503,17 +1510,18 @@ function vQuadro(){
           const wIdx = (pd(d).getDay()+6)%7;
           const bl = S.quadro.filter(b => b.dia === wIdx).sort((a,b) => a.ini < b.ini ? -1 : 1);
           const rv = (S.revPct || []).filter(r => r.dataAgendada === d);
-          return `<div class="${out?'out ':''}${d===t?'td ':''}" data-act="qPickDay" data-d="${d}">
+          return `<div class="${out?'out ':''}${d===t?'td ':''}" data-act="qPickDay" data-d="${d}" data-qdrop-day="${wIdx}">
             <div class="dn"><span>${pd(d).getDate()}</span></div>
-            ${bl.slice(0,2).map(b => `<span class="ct" style="border-color:${matC(b.m)};background:color-mix(in srgb,${matC(b.m)} 14%,var(--pn))">${esc(b.ini)} ${esc(b.a || matN(b.m))}</span>`).join('')}
+            ${bl.slice(0,2).map(b => `<span class="ct" draggable="true" data-qdrag="${b.id}" style="border-color:${matC(b.m)};background:color-mix(in srgb,${matC(b.m)} 14%,var(--pn));cursor:grab">${esc(b.ini)} ${esc(b.a || matN(b.m))}</span>`).join('')}
             ${rv.slice(0,2).map(r => `<span class="ct" style="border-color:var(--pk);background:var(--rs);color:var(--pk);font-weight:700">Rev: ${esc(r.nome)}</span>`).join('')}
             ${(bl.length>2 || rv.length>2) ? `<span class="sm mut">+${Math.max(0,bl.length-2)+Math.max(0,rv.length-2)}</span>` : ''}
           </div>`;
         }).join('')}
       </div>`;
   } else {
-    bodyHtml = `<div class="wkg">
-      ${DSEM.map((d,i) => `<div><b>${d}</b>${S.quadro.filter(b => b.dia === i).sort((a,b) => a.ini < b.ini ? -1 : 1).map(b => renderBlk(b, today())).join('')}</div>`).join('')}
+    bodyHtml = `<p class="sm mut" style="margin:0 0 8px">Arraste qualquer bloco para mudar o dia da semana.</p>
+    <div class="wkg">
+      ${DSEM.map((d,i) => `<div data-qdrop-day="${i}" style="transition:outline .12s,background .12s"><b>${d}</b>${S.quadro.filter(b => b.dia === i).sort((a,b) => a.ini < b.ini ? -1 : 1).map(b => renderBlk(b, today())).join('')}</div>`).join('')}
     </div>`;
   }
 
@@ -2003,6 +2011,51 @@ document.addEventListener('click',e=>{
     render();return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   const A={
+    qEdit:()=>{
+      const blk = S.quadro.find(x => x.id === id);
+      if(!blk) return;
+      modal(`<h3>Editar bloco</h3>
+        <div class="row">
+          <label>Dia<select id="qe-dia">${opts(DSEM.map((d,i)=>[i,d]), blk.dia)}</select></label>
+          <label>Início<input type="time" id="qe-i" value="${esc(blk.ini)}"></label>
+          <label>Fim<input type="time" id="qe-f" value="${esc(blk.fim)}"></label>
+        </div>
+        <label>Disciplina<select id="qe-m">${mOpts(blk.m)}</select></label>
+        <label>Assunto específico<input id="qe-a" list="assL" value="${esc(blk.a || '')}" placeholder="Ex.: Figuras de linguagem"></label>`, () => {
+          const i = $('#qe-i').value, fi = $('#qe-f').value;
+          if(!i || !fi || fi <= i){ toast('O fim precisa ser depois do início'); return; }
+          blk.dia = Number($('#qe-dia').value);
+          blk.ini = i;
+          blk.fim = fi;
+          blk.m = $('#qe-m').value;
+          blk.a = ($('#qe-a').value || '').trim();
+          commit();
+          toast('Bloco atualizado!');
+      }, 'Salvar alterações');
+    },
+    qToggleDone:()=>{
+      const blk = S.quadro.find(x => x.id === id);
+      if(!blk) return;
+      const d = b.dataset.d || today();
+      if(!blk.doneDates || typeof blk.doneDates !== 'object') blk.doneDates = {};
+      const wasDone = !!blk.doneDates[d];
+      const sesTagId = 'qblk_' + blk.id + '_' + d;
+      if(wasDone){
+        delete blk.doneDates[d];
+        S.ses = S.ses.filter(s => s.qRef !== sesTagId);
+        commit();
+        toast('Bloco desmarcado.');
+      } else {
+        blk.doneDates[d] = true;
+        const min = qBlockMin(blk);
+        const already = S.ses.some(s => s.qRef === sesTagId);
+        if(!already){
+          S.ses.push({ id: uid(), qRef: sesTagId, d, m: blk.m, a: blk.a || '', t: 'Teoria', min, pag: 0, q: 0, c: 0, b: '', lei: '' });
+        }
+        commit();
+        toast('Objetivo batido! ' + fmtMin(min) + ' sincronizados no Painel de controle.');
+      }
+    },
     qRegAcerto:()=>{
       const blk = S.quadro.find(x => x.id === id);
       if(!blk) return;
@@ -2429,6 +2482,51 @@ document.addEventListener('change', e => {
     UI.quadroDate = e.target.value;
     render();
   }
+});
+
+
+let _qDragId = null;
+document.addEventListener('dragstart', e => {
+  const el = e.target.closest('[data-qdrag]');
+  if(!el) return;
+  _qDragId = el.dataset.qdrag;
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', _qDragId); } catch(err){}
+  el.style.opacity = '0.5';
+});
+document.addEventListener('dragend', e => {
+  const el = e.target.closest('[data-qdrag]');
+  if(el) el.style.opacity = '';
+  document.querySelectorAll('[data-qdrop-day]').forEach(z => z.style.outline = '');
+  _qDragId = null;
+});
+document.addEventListener('dragover', e => {
+  const z = e.target.closest('[data-qdrop-day]');
+  if(!z || !_qDragId) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  z.style.outline = '2px dashed var(--pk)';
+  z.style.outlineOffset = '-2px';
+});
+document.addEventListener('dragleave', e => {
+  const z = e.target.closest('[data-qdrop-day]');
+  if(z) z.style.outline = '';
+});
+document.addEventListener('drop', e => {
+  const z = e.target.closest('[data-qdrop-day]');
+  if(!z) return;
+  e.preventDefault();
+  z.style.outline = '';
+  const bid = _qDragId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+  const blk = S.quadro.find(x => x.id === bid);
+  if(!blk) return;
+  const newDia = Number(z.dataset.qdropDay);
+  if(blk.dia !== newDia){
+    blk.dia = newDia;
+    commit();
+    toast('Bloco movido para ' + DSEM[newDia] + '!');
+  }
+  _qDragId = null;
 });
 
 /* ================= início ================= */
