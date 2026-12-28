@@ -315,7 +315,7 @@ const svgI=k=>'<svg viewBox="0 0 24 24"><path d="'+IC[k]+'"/></svg>';
 /* ================= views ================= */
 IC.cronograma='M3 6h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h4M7 17.5h8';
 const VIEWS={dashboard:['Dashboard','Seu dia de estudos em um só lugar'],sessao:['Sessão de estudo','Cronômetro e registro do que você estudou'],historico:['Histórico','Todas as sessões registradas'],disciplinas:['Disciplinas','Matérias, cores e metas semanais'],planner:['Meu planner','O cronograma do dia a dia, tarefa por tarefa'],cronograma:['Editais e cronograma','Envie editais e gere seu cronograma de teoria, questões e lei seca'],ciclo:['Ciclo de estudo','Quanto cada matéria já recebeu nesta semana'],quadro:['Quadro horário','Sua rotina fixa da semana'],edital:['Edital verticalizado','Marque o que fez: as revisões são agendadas sozinhas'],revisoes:['Revisões','Revisão espaçada do que você já estudou'],sm2:['Revisão por acerto','Revisão espaçada baseada apenas no percentual de acerto em questões'],simulados:['Simulados','Notas e evolução, com a regra de cada banca'],painel:['Painel de controle','Visão geral do seu desempenho'],taf:['TAF','Treino para o teste de aptidão física'],habitos:['Controle de hábitos','A rotina que sustenta a aprovação'],leiseca:['Lei seca','Leitura, memorização e questões por lei'],erros:['Caderno de erros','Cada erro vira um bizu'],ajustes:['Ajustes','Metas, prova e backup']};
-const NAV=[['','dashboard'],['Estudo','sessao','historico','disciplinas'],['Planejamento','cronograma','planner','edital','ciclo','quadro'],['Acompanhamento','revisoes','sm2','simulados','painel','taf','habitos'],['Memorização','leiseca','erros'],['','ajustes']];
+const NAV=[['','painel'],['Estudo','sessao'],['Planejamento','cronograma','quadro'],['Acompanhamento','sm2','simulados','habitos'],['Memorização','leiseca','erros'],['','ajustes']];
 const TRK={teo:'Teoria',qst:'Questões',ls:'Lei seca'};
 
 /* ================= editais embutidos ================= */
@@ -1278,7 +1278,7 @@ function revRow(r){const late=diffD(r.due,today());return '<div class="li"><div>
 function taskRow(t){return '<div class="task'+(t.ok?' ok':'')+'" style="border-color:'+matC(t.m)+'"><button class="cb'+(t.ok?' on':'')+'" data-act="tkOk" data-id="'+t.id+'" aria-label="Concluir">'+(t.ok?'✓':'')+'</button><div class="tt"><b>'+esc(t.h)+'</b> '+esc(matN(t.m))+(t.min?' <span class="sm mut">· '+fmtMin(t.min)+'</span>':'')+(t.trk?' <span class="tag '+(t.trk==='ls'?'t-lv':'t-pk')+'">'+TRK[t.trk]+'</span>':'')+'<div class="sm mut">'+esc(t.txt||'')+'</div></div><button class="btn s x" data-act="del" data-l="tasks" data-id="'+t.id+'" aria-label="Excluir">✕</button></div>'}
 
 /* ================= estado da interface ================= */
-const UI={hf:{m:'',t:'',p:'30',a:''},hLim:60,mPer:30,dPer:0,pm:today().slice(0,7),pd:today(),edM:'',eS:'',eM:'',open:{},ls:'desempenho',rxLei:'',dk:{mode:'flash',lei:'',all:false,show:false,gaps:{}},edit:null,pre:null,lastM:'',view:'dashboard',edS:'',edQ:'',edLim:80};
+const UI={hf:{m:'',t:'',p:'30',a:''},hLim:60,mPer:30,dPer:0,pm:today().slice(0,7),pd:today(),edM:'',eS:'',eM:'',open:{},ls:'desempenho',rxLei:'',dk:{mode:'flash',lei:'',all:false,show:false,gaps:{}},edit:null,pre:null,lastM:'',view:'painel',edS:'',edQ:'',edLim:80,quadroView:'semana',quadroDate:today(),quadroMonth:today().slice(0,7)};
 
 /* ================= render: dashboard ================= */
 function vDashboard(){
@@ -1304,7 +1304,7 @@ function vDashboard(){
       <div class="mini"><div><div class="num">${h.q?pct(h.c,h.q)+'%':'–'}</div><div class="sm mut">acerto hoje</div></div><div><div class="num">${st} ${st===1?'dia':'dias'}</div><div class="sm mut">sequência</div></div><div><div class="num">${pend().length}</div><div class="sm mut">revisões pendentes</div></div></div>
       <div class="row" style="margin-top:14px"><button class="btn p" data-go="sessao">Iniciar sessão</button><button class="btn l" data-go="leiseca">Lei seca do dia</button></div>
     </div>
-    <div class="pn"><div class="hh"><h2>Tarefas de hoje</h2><button class="btn s" data-go="planner">Abrir planner</button></div>
+    <div class="pn"><div class="hh"><h2>Tarefas de hoje</h2><button class="btn s" data-go="quadro">Abrir quadro horário</button></div>
       ${tk.length?tk.map(taskRow).join(''):'<div class="empty">Nenhuma tarefa no planner para hoje.</div>'}
       <h3 style="margin-top:18px">Hábitos de hoje</h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${S.hab.list.map(x=>{const on=hab.includes(x.id);return '<button class="btn s'+(on?' p':'')+'" data-act="habT" data-id="'+x.id+'" data-d="'+t+'">'+(on?'✓ ':'')+esc(x.n)+'</button>'}).join('')}</div>
@@ -1328,7 +1328,7 @@ function vDashboard(){
       <div class="li"><div>Acerto: últimos 14 dias vs. 14 anteriores</div><b class="${pct(p14.c,p14.q)>=pct(q14.c,q14.q)?'up':'dn'}">${pct(p14.c,p14.q)}% · ${pct(p14.c,p14.q)>=pct(q14.c,q14.q)?'subindo':'caindo'}</b></div>`:'<div class="empty">Defina a data da prova em Ajustes para ver a projeção.</div>'}
     </div>
   </div>
-  <div class="pn mt"><div class="hh"><h2>Revisões para hoje</h2><button class="btn s" data-go="revisoes">Ver todas</button></div>${pend().length?pend().slice(0,5).map(revRow).join(''):'<div class="empty">Nada para revisar hoje.</div>'}</div>`}
+  <div class="pn mt"><div class="hh"><h2>Revisões para hoje</h2><button class="btn s" data-go="sm2">Ver revisões</button></div>${pend().length?pend().slice(0,5).map(revRow).join(''):'<div class="empty">Nada para revisar hoje.</div>'}</div>`}
 
 /* ================= sessão de estudo + cronômetro ================= */
 let T=lsGet(LT)||{run:false,start:0,acc:0,mode:'pomo',fase:'foco',m:'',t:'Teoria',pomos:0,pd:today()};
@@ -1419,13 +1419,129 @@ function vCiclo(){const w=weekDone(),nx=nextMat(),ws=wkStart(today()),tot=S.mats
   ${S.mats.map(m=>{const d=w[m.id]||0,g=(+m.h||0)*60,f=g?Math.min(100,d/g*100):0;return '<div class="mrow"><span><span class="sw" style="background:'+col(m)+'"></span> '+esc(m.n)+'</span><span class="trk"><i style="width:'+f+'%;background:'+(f>=100?'var(--ok)':col(m))+'"></i></span><span class="r sm">'+fmtMin(d)+' / '+fmtMin(g)+(f>=100?' <span class="tag t-ok">ok</span>':'')+'</span></div>'}).join('')}</div>`}
 
 /* ================= quadro horário ================= */
-function vQuadro(){const tot={};let all=0;S.quadro.forEach(b=>{const[h1,m1]=b.ini.split(':').map(Number),[h2,m2]=b.fim.split(':').map(Number),d=Math.max(0,h2*60+m2-h1*60-m1);tot[b.m]=(tot[b.m]||0)+d;all+=d});
-  return `<div class="pn"><div class="hh"><h2>Semana padrão</h2><span class="sm mut">${fmtMin(all)} planejadas por semana</span></div>
-  <div class="wkg">${DSEM.map((d,i)=>'<div><b>'+d+'</b>'+S.quadro.filter(b=>b.dia===i).sort((a,b)=>a.ini<b.ini?-1:1).map(b=>'<div class="blk" style="border-color:'+matC(b.m)+'"><b>'+esc(b.ini)+'–'+esc(b.fim)+'</b><br>'+esc(matN(b.m))+'<button data-act="del" data-l="quadro" data-id="'+b.id+'" aria-label="Remover">✕</button></div>').join('')+'</div>').join('')}</div></div>
-  <div class="two mt"><div class="pn"><h2>Adicionar bloco</h2><form class="form" id="qf" style="margin-top:10px">
-    <label>Dia<select id="qf-dia">${opts(DSEM.map((d,i)=>[i,d]),0)}</select></label><label>Início<input type="time" id="qf-i" value="05:30"></label><label>Fim<input type="time" id="qf-f" value="07:00"></label><label>Disciplina<select id="qf-m">${mOpts(UI.lastM)}</select></label>
-    <div class="wa row"><button class="btn p">Adicionar</button><span class="sm mut">Depois use “Gerar do quadro horário” no planner para preencher o mês.</span></div></form></div>
-  <div class="pn"><h2>Horas por disciplina</h2>${Object.keys(tot).length?Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([m,v])=>'<div class="li"><div><span class="sw" style="background:'+matC(m)+'"></span> '+esc(matN(m))+'</div><b>'+fmtMin(v)+'</b></div>').join(''):'<div class="empty">Nenhum bloco ainda.</div>'}</div></div>`}
+function vQuadro(){
+  const mode = UI.quadroView || 'semana';
+  const tot = {};
+  let all = 0;
+  S.quadro.forEach(b => {
+    const [h1,m1] = b.ini.split(':').map(Number);
+    const [h2,m2] = b.fim.split(':').map(Number);
+    const d = Math.max(0, h2*60+m2-h1*60-m1);
+    tot[b.m] = (tot[b.m]||0)+d;
+    all += d;
+  });
+
+  const tabs = `<div class="seg" id="qViewSeg">
+    <button type="button" data-qv="dia" class="${mode==='dia'?'on':''}">Dia</button>
+    <button type="button" data-qv="semana" class="${mode==='semana'?'on':''}">Semana</button>
+    <button type="button" data-qv="mes" class="${mode==='mes'?'on':''}">Mês</button>
+  </div>`;
+
+  const renderBlk = (b, showDate) => {
+    const assTxt = b.a ? `<div class="sm mut" style="margin-top:2px">${esc(b.a)}</div>` : '';
+    const revInfo = b.lastPct !== undefined
+      ? `<div class="sm" style="margin-top:3px"><span class="tag ${stat(b.lastPct)[0]}">${b.lastPct}%</span>${b.nextDue ? ` <span class="mut">rev. ${fmtD(b.nextDue)}</span>` : ''}</div>`
+      : '';
+    return `<div class="blk" style="border-color:${matC(b.m)};padding-right:34px">
+      <b>${esc(b.ini)}–${esc(b.fim)}</b><br>${esc(matN(b.m))}${assTxt}${revInfo}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn s p" style="min-height:28px;padding:0 9px;font-size:12px" data-act="qRegAcerto" data-id="${b.id}" data-d="${showDate || today()}">Registrar acertos</button>
+      </div>
+      <button type="button" data-act="del" data-l="quadro" data-id="${b.id}" aria-label="Remover">✕</button>
+    </div>`;
+  };
+
+  let bodyHtml = '';
+  if(mode === 'dia'){
+    const dSel = UI.quadroDate || today();
+    const wIdx = (pd(dSel).getDay()+6)%7;
+    const blocos = S.quadro.filter(b => b.dia === wIdx).sort((a,b) => a.ini < b.ini ? -1 : 1);
+    const revsHoje = (S.revPct || []).filter(r => r.dataAgendada === dSel);
+    bodyHtml = `<div class="row" style="margin-bottom:12px;align-items:center">
+        <button class="btn s" data-act="qDayMove" data-n="-1">‹ Anterior</button>
+        <input type="date" id="qDayInput" value="${dSel}" style="width:auto;min-height:36px">
+        <button class="btn s" data-act="qDayMove" data-n="1">Próximo ›</button>
+        <span class="sm mut"><b>${DSEM[wIdx]}</b> · ${fmtD(dSel)}</span>
+      </div>
+      <div class="half" style="align-items:start">
+        <div>
+          <h3 style="margin-bottom:8px">Blocos do dia</h3>
+          ${blocos.length ? blocos.map(b => renderBlk(b, dSel)).join('') : '<div class="empty">Nenhum bloco programado para este dia da semana.</div>'}
+        </div>
+        <div>
+          <h3 style="margin-bottom:8px">Revisões agendadas para ${fmtD(dSel)}</h3>
+          ${revsHoje.length ? revsHoje.map(r => `<div class="blk" style="border-color:var(--pk);background:var(--rs)">
+            <b>${esc(r.nome)}</b> <span class="tag t-pk">Revisão</span>
+            <div class="sm mut">${esc(matN(r.disciplinaId))} · último acerto: ${r.ultimoAcerto}% · intervalo: ${r.intervaloAtual}d</div>
+            <button type="button" class="btn s p" style="min-height:28px;padding:0 9px;font-size:12px;margin-top:6px" data-act="rpSelectGo" data-id="${r.id}">Avaliar revisão</button>
+          </div>`).join('') : '<div class="empty">Nenhuma revisão agendada para esta data.</div>'}
+        </div>
+      </div>`;
+  } else if(mode === 'mes'){
+    const ym = UI.quadroMonth || today().slice(0,7);
+    const [y,mo] = ym.split('-').map(Number);
+    const first = new Date(y, mo-1, 1);
+    const start = addD(ds(first), -first.getDay());
+    const t = today();
+    const days = [];
+    for(let i = 0; i < 42; i++){
+      const d = addD(start, i);
+      if(i >= 35 && pd(d).getMonth() !== mo-1) break;
+      days.push(d);
+    }
+    bodyHtml = `<div class="row" style="margin-bottom:12px;align-items:center">
+        <button class="btn s" data-act="qMonMove" data-n="-1">‹</button>
+        <h3 style="min-width:9em;text-align:center">${MESES[mo-1]} ${y}</h3>
+        <button class="btn s" data-act="qMonMove" data-n="1">›</button>
+        <button class="btn s" data-act="qMonMove" data-n="0">Hoje</button>
+        <span class="sm mut" style="margin-left:auto"><span class="tag t-pk">Rev.</span> = revisão por acerto</span>
+      </div>
+      <div class="cal">
+        ${['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'].map(d => '<div class="wh">'+d+'</div>').join('')}
+        ${days.map(d => {
+          const out = pd(d).getMonth() !== mo-1;
+          const wIdx = (pd(d).getDay()+6)%7;
+          const bl = S.quadro.filter(b => b.dia === wIdx).sort((a,b) => a.ini < b.ini ? -1 : 1);
+          const rv = (S.revPct || []).filter(r => r.dataAgendada === d);
+          return `<div class="${out?'out ':''}${d===t?'td ':''}" data-act="qPickDay" data-d="${d}">
+            <div class="dn"><span>${pd(d).getDate()}</span></div>
+            ${bl.slice(0,2).map(b => `<span class="ct" style="border-color:${matC(b.m)};background:color-mix(in srgb,${matC(b.m)} 14%,var(--pn))">${esc(b.ini)} ${esc(b.a || matN(b.m))}</span>`).join('')}
+            ${rv.slice(0,2).map(r => `<span class="ct" style="border-color:var(--pk);background:var(--rs);color:var(--pk);font-weight:700">Rev: ${esc(r.nome)}</span>`).join('')}
+            ${(bl.length>2 || rv.length>2) ? `<span class="sm mut">+${Math.max(0,bl.length-2)+Math.max(0,rv.length-2)}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>`;
+  } else {
+    bodyHtml = `<div class="wkg">
+      ${DSEM.map((d,i) => `<div><b>${d}</b>${S.quadro.filter(b => b.dia === i).sort((a,b) => a.ini < b.ini ? -1 : 1).map(b => renderBlk(b, today())).join('')}</div>`).join('')}
+    </div>`;
+  }
+
+  return `<div class="pn">
+      <div class="hh">
+        <div><h2>Quadro horário</h2><span class="sm mut">${fmtMin(all)} planejadas por semana</span></div>
+        ${tabs}
+      </div>
+      ${bodyHtml}
+    </div>
+    <div class="two mt">
+      <div class="pn">
+        <h2>Adicionar bloco</h2>
+        <form class="form" id="qf" style="margin-top:10px">
+          <label>Dia<select id="qf-dia">${opts(DSEM.map((d,i)=>[i,d]),0)}</select></label>
+          <label>Início<input type="time" id="qf-i" value="05:30"></label>
+          <label>Fim<input type="time" id="qf-f" value="07:00"></label>
+          <label>Disciplina<select id="qf-m">${mOpts(UI.lastM)}</select></label>
+          <label class="wa">Assunto específico (opcional)<input id="qf-a" list="assL" placeholder="Ex.: Figuras de linguagem"></label>
+          <div class="wa row"><button class="btn p">Adicionar</button></div>
+        </form>
+      </div>
+      <div class="pn">
+        <h2>Horas por disciplina</h2>
+        ${Object.keys(tot).length ? Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([m,v]) => `<div class="li"><div><span class="sw" style="background:${matC(m)}"></span> ${esc(matN(m))}</div><b>${fmtMin(v)}</b></div>`).join('') : '<div class="empty">Nenhum bloco ainda.</div>'}
+      </div>
+    </div>`;
+}
 
 /* ================= edital ================= */
 const expTr=t=>['teo','qst'].concat(t.lei?['ls']:[]);
@@ -1712,24 +1828,67 @@ function vSimulados(){const l=[...S.sim].sort((a,b)=>a.d<b.d?-1:1),last=l.slice(
     <div class="wa"><button class="btn p">Registrar</button></div><p class="sm wa" id="smMsg" style="margin:0;color:var(--bd)"></p></form></div></div>
   <div class="pn mt"><h2>Simulados feitos</h2>${l.length?'<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Simulado</th><th>Banca</th><th class="r">Acertos</th><th class="r">Erros</th><th class="r">Branco</th><th class="r">Nota</th><th class="r">Tempo</th><th></th></tr></thead><tbody>'+[...l].reverse().map(x=>'<tr><td>'+fmtD(x.d)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.b)+'</td><td class="r">'+x.c+'/'+x.tot+'</td><td class="r">'+x.e+'</td><td class="r">'+Math.max(0,x.tot-x.c-x.e)+'</td><td class="r"><span class="tag '+stat(nota(x))[0]+'">'+(x.b==='Cebraspe'?(x.c-x.e)+' líq. · ':'')+nota(x)+'%</span></td><td class="r">'+(x.min?fmtMin(x.min):'—')+'</td><td class="r"><button class="btn s x" data-act="del" data-l="sim" data-id="'+x.id+'" aria-label="Excluir">✕</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Nenhum simulado.</div>'}</div>`}
 
-/* ================= painel de controle ================= */
+/* ================= painel de controle (unificado com resumo do dia) ================= */
 function arc(cx,cy,r0,r1,a0,a1){a1=Math.min(a1,a0+2*Math.PI-.0001);const P=(r,a)=>(cx+r*Math.sin(a)).toFixed(2)+' '+(cy-r*Math.cos(a)).toFixed(2),L=a1-a0>Math.PI?1:0;return 'M'+P(r1,a0)+'A'+r1+' '+r1+' 0 '+L+' 1 '+P(r1,a1)+'L'+P(r0,a1)+'A'+r0+' '+r0+' 0 '+L+' 0 '+P(r0,a0)+'Z'}
-function vPainel(){const f=UI.dPer?addD(today(),-(UI.dPer-1)):'0',L=S.ses.filter(x=>x.d>=f),st={};
-  L.forEach(x=>{const a=st[x.m]||(st[x.m]={min:0,q:0,c:0,pag:0,rev:0,as:{}});a.min+=x.min||0;a.q+=x.q||0;a.c+=x.c||0;a.pag+=x.pag||0;if(x.t==='Revisão')a.rev+=x.min||0;if(x.a){const s=a.as[x.a]||(a.as[x.a]={min:0,q:0,c:0,pag:0});s.min+=x.min||0;s.q+=x.q||0;s.c+=x.c||0;s.pag+=x.pag||0}});
-  const T={min:0,q:0,c:0,pag:0,rev:0};Object.values(st).forEach(a=>{T.min+=a.min;T.q+=a.q;T.c+=a.c;T.pag+=a.pag;T.rev+=a.rev});
-  const sl=Object.entries(st).map(([id,a])=>({id,...a})).sort((a,b)=>b.min-a.min);let ang=0;
-  const donut=T.min?sl.map(x=>{const a=x.min/T.min*2*Math.PI,p='<path d="'+arc(100,100,62,92,ang+.012,ang+a-.012)+'" fill="'+matC(x.id)+'"><title>'+esc(matN(x.id))+': '+fmtMin(x.min)+'</title></path>';ang+=a;return p}).join(''):'<circle cx="100" cy="100" r="77" fill="none" stroke="var(--ln)" stroke-width="30"/>';
-  const o=agg(),ws=[];for(let i=7;i>=0;i--){const a=addD(wkStart(today()),-7*i);ws.push({d:a,...sumR(o,a,addD(a,6))})}const mxw=Math.max(1,...ws.map(w=>w.q));
+function vPainel(){
+  const o=agg(),t=today(),h=o[t]||{q:0,c:0,min:0},c=S.cfg,st=streak(o);
+  const a7=sumR(o,addD(t,-6),t),b7=sumR(o,addD(t,-13),addD(t,-7)),p7=pct(a7.c,a7.q),pb=pct(b7.c,b7.q);
+  const dl=(x,y,f)=>{const d=x-y;return !y&&!x?'':'<span class="dl '+(d>=0?'up':'dn')+'">'+(d>=0?'▲ ':'▼ ')+f(Math.abs(d))+' vs. semana anterior</span>'};
+  const hab=S.hab.log[t]||[];
+  const revHoje=(S.revPct||[]).filter(r=>r.dataAgendada<=t).sort((a,b)=>a.dataAgendada.localeCompare(b.dataAgendada));
+
+  // Mapa de constância (20 semanas)
+  const start=addD(wkStart(t),-19*7);let cells='',mon='',last=-1,act=0,tot=0;
+  for(let w=0;w<20;w++){const wd0=addD(start,w*7),m=pd(wd0).getMonth();mon+='<span>'+(m!==last?MESES[m].slice(0,3):'')+'</span>';last=m;
+    for(let i=0;i<7;i++){const d=addD(wd0,i),a=o[d];if(d>t){cells+='<span class="hc fu"></span>';continue}let l=0;
+      if(a&&(a.q||a.min)){act++;tot+=a.q;const r=a.q/c.metaQ;l=!a.q?1:r<.5?1:r<1?2:r<1.5?3:4}
+      cells+='<span class="hc'+(l?' l'+l:'')+(d===t?' td':'')+'" title="'+fmtD(d)+': '+(a?a.q+' questões · '+fmtMin(a.min):'sem estudo')+'"></span>'}}
+
+  // Métricas filtráveis do painel
+  const f=UI.dPer?addD(today(),-(UI.dPer-1)):'0',L=S.ses.filter(x=>x.d>=f),stMap={};
+  L.forEach(x=>{const a=stMap[x.m]||(stMap[x.m]={min:0,q:0,c:0,pag:0,rev:0,as:{}});a.min+=x.min||0;a.q+=x.q||0;a.c+=x.c||0;a.pag+=x.pag||0;if(x.t==='Revisão')a.rev+=x.min||0;if(x.a){const s=a.as[x.a]||(a.as[x.a]={min:0,q:0,c:0,pag:0});s.min+=x.min||0;s.q+=x.q||0;s.c+=x.c||0;s.pag+=x.pag||0}});
+  const Ttot={min:0,q:0,c:0,pag:0,rev:0};Object.values(stMap).forEach(a=>{Ttot.min+=a.min;Ttot.q+=a.q;Ttot.c+=a.c;Ttot.pag+=a.pag;Ttot.rev+=a.rev});
+  const sl=Object.entries(stMap).map(([id,a])=>({id,...a})).sort((a,b)=>b.min-a.min);let ang=0;
+  const donut=Ttot.min?sl.map(x=>{const a=x.min/Ttot.min*2*Math.PI,p='<path d="'+arc(100,100,62,92,ang+.012,ang+a-.012)+'" fill="'+matC(x.id)+'"><title>'+esc(matN(x.id))+': '+fmtMin(x.min)+'</title></path>';ang+=a;return p}).join(''):'<circle cx="100" cy="100" r="77" fill="none" stroke="var(--ln)" stroke-width="30"/>';
+  const ws=[];for(let i=7;i>=0;i--){const a=addD(wkStart(today()),-7*i);ws.push({d:a,...sumR(o,a,addD(a,6))})}const mxw=Math.max(1,...ws.map(w=>w.q));
   const ms=matStats(UI.mPer);
-  return `<div class="hh"><span></span><div class="seg" id="dPer">${[[30,'30 dias'],[90,'90 dias'],[0,'Tudo']].map(([v,t])=>'<button data-p="'+v+'" class="'+(UI.dPer===v?'on':'')+'">'+t+'</button>').join('')}</div></div>
-  <div class="two"><div class="pn"><h2>Horas de estudo por disciplina</h2><div class="donut" style="margin-top:12px"><svg viewBox="0 0 200 200" role="img" aria-label="Horas por disciplina">${donut}<text x="100" y="94" text-anchor="middle" font-size="12" fill="var(--mut)" font-family="Plus Jakarta Sans,sans-serif">Total</text><text x="100" y="116" text-anchor="middle" font-size="21" font-weight="800" fill="var(--ink)" font-family="Plus Jakarta Sans,sans-serif">${fmtMin(T.min)}</text></svg>
+
+  return `<div class="two">
+    <div class="pn"><div class="hh"><h2>Hoje</h2><span class="sm mut">${DIAS[pd(t).getDay()]}, ${fmtD(t)}</span></div>
+      <div class="rings">${ring(h.q,c.metaQ,h.q+'/'+c.metaQ,'Questões','var(--pk)')}${ring(h.min,c.metaMin,fmtMin(h.min),'Tempo (meta '+fmtMin(c.metaMin)+')','var(--lv)')}</div>
+      <div class="mini"><div><div class="num">${h.q?pct(h.c,h.q)+'%':'–'}</div><div class="sm mut">acerto hoje</div></div><div><div class="num">${st} ${st===1?'dia':'dias'}</div><div class="sm mut">sequência</div></div><div><div class="num">${revHoje.length}</div><div class="sm mut">revisões pendentes</div></div></div>
+      <div class="row" style="margin-top:14px"><button class="btn p" data-go="sessao">Iniciar sessão</button><button class="btn l" data-go="leiseca">Lei seca do dia</button></div>
+    </div>
+    <div class="pn">
+      <div class="hh"><h2>Hábitos de hoje</h2><button class="btn s" data-go="habitos">Ver hábitos</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${S.hab.list.map(x=>{const on=hab.includes(x.id);return '<button class="btn s'+(on?' p':'')+'" data-act="habT" data-id="'+x.id+'" data-d="'+t+'">'+(on?'✓ ':'')+esc(x.n)+'</button>'}).join('')}</div>
+      <div class="hh" style="margin-top:18px"><h3>Revisões para hoje / atrasadas</h3><button class="btn s" data-go="sm2">Abrir revisões</button></div>
+      ${revHoje.length?revHoje.slice(0,4).map(r=>'<div class="li" style="padding:7px 0"><div><b>'+esc(r.nome)+'</b><div class="sm mut"><span class="sw" style="background:'+matC(r.disciplinaId)+'"></span> '+esc(matN(r.disciplinaId))+' · '+r.ultimoAcerto+'%</div></div><button class="btn s p" data-act="rpSelectGo" data-id="'+r.id+'">Avaliar</button></div>').join(''):'<div class="empty" style="padding:14px">Nenhuma revisão por acerto pendente hoje.</div>'}
+    </div>
+  </div>
+  <div class="kpis mt">
+    ${kpi('Questões em 7 dias',nf(a7.q),'edital','pk',dl(a7.q,b7.q,v=>nf(v)))}
+    ${kpi('Acerto em 7 dias',a7.q?p7+'%':'–','painel','lv',a7.q&&b7.q?dl(p7,pb,v=>v+' p.p.'):'')}
+    ${kpi('Horas em 7 dias',fmtMin(a7.min),'sessao','pk',dl(a7.min,b7.min,fmtMin))}
+    ${kpi('Páginas em 7 dias',nf(a7.pag),'disciplinas','lv',dl(a7.pag,b7.pag,v=>nf(v)))}
+  </div>
+  <div class="hh mt"><h2>Análise por período</h2><div class="seg" id="dPer">${[[30,'30 dias'],[90,'90 dias'],[0,'Tudo']].map(([v,t0])=>'<button data-p="'+v+'" class="'+(UI.dPer===v?'on':'')+'">'+t0+'</button>').join('')}</div></div>
+  <div class="two"><div class="pn"><h2>Horas de estudo por disciplina</h2><div class="donut" style="margin-top:12px"><svg viewBox="0 0 200 200" role="img" aria-label="Horas por disciplina">${donut}<text x="100" y="94" text-anchor="middle" font-size="12" fill="var(--mut)" font-family="Plus Jakarta Sans,sans-serif">Total</text><text x="100" y="116" text-anchor="middle" font-size="21" font-weight="800" fill="var(--ink)" font-family="Plus Jakarta Sans,sans-serif">${fmtMin(Ttot.min)}</text></svg>
     <div class="lg">${sl.map(x=>'<div><span class="sw" style="background:'+matC(x.id)+'"></span><span>'+esc(matN(x.id))+'</span><span>'+fmtMin(x.min)+'</span></div>').join('')||'<span class="mut">Sem sessões no período.</span>'}</div></div></div>
-  <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));align-content:start">${kpi('Páginas lidas',nf(T.pag),'disciplinas')}${kpi('Total de questões',nf(T.q),'edital','lv')}${kpi('Acertos',nf(T.c),'habitos')}${kpi('Erros',nf(T.q-T.c),'erros','lv')}${kpi('Horas revisadas',fmtMin(T.rev),'revisoes')}${kpi('Taxa de acerto',T.q?pct(T.c,T.q)+'%':'–','painel','lv')}</div></div>
+  <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));align-content:start">${kpi('Páginas lidas',nf(Ttot.pag),'disciplinas')}${kpi('Total de questões',nf(Ttot.q),'edital','lv')}${kpi('Acertos',nf(Ttot.c),'habitos')}${kpi('Erros',nf(Ttot.q-Ttot.c),'erros','lv')}${kpi('Horas revisadas',fmtMin(Ttot.rev),'revisoes')}${kpi('Taxa de acerto',Ttot.q?pct(Ttot.c,Ttot.q)+'%':'–','painel','lv')}</div></div>
   <div class="pn mt"><h2>Por disciplina</h2><p class="sm mut" style="margin:4px 0 8px">Toque em uma disciplina para ver os assuntos.</p><div class="scroll"><table class="stack"><thead><tr><th>Disciplina</th><th class="r">Tempo</th><th class="r">Acertos</th><th class="r">Erros</th><th class="r">Total</th><th class="r">Acerto</th><th class="r">Páginas</th><th class="r">Revisão</th></tr></thead><tbody>
   ${sl.map(x=>{const op=UI.open[x.id];return '<tr data-act="pOpen" data-id="'+x.id+'" style="cursor:pointer;box-shadow:inset 3px 0 0 '+matC(x.id)+'"><td><b>'+(op?'▾ ':'▸ ')+esc(matN(x.id))+'</b></td><td class="r">'+fmtMin(x.min)+'</td><td class="r" style="color:var(--ok)">'+x.c+'</td><td class="r" style="color:var(--bd)">'+(x.q-x.c)+'</td><td class="r">'+x.q+'</td><td class="r">'+(x.q?'<span class="tag '+stat(pct(x.c,x.q))[0]+'">'+pct(x.c,x.q)+'%</span>':'—')+'</td><td class="r">'+x.pag+'</td><td class="r">'+fmtMin(x.rev)+'</td></tr>'+(op?Object.entries(x.as).sort((a,b)=>b[1].min-a[1].min).map(([n,a])=>'<tr class="sm"><td style="padding-left:24px">'+esc(n)+'</td><td class="r">'+fmtMin(a.min)+'</td><td class="r">'+a.c+'</td><td class="r">'+(a.q-a.c)+'</td><td class="r">'+a.q+'</td><td class="r">'+(a.q?pct(a.c,a.q)+'%':'—')+'</td><td class="r">'+a.pag+'</td><td></td></tr>').join(''):'')}).join('')}</tbody></table></div></div>
   <div class="two mt"><div class="pn"><div class="hh"><h2>Acerto por disciplina</h2><div class="seg" id="mPer"><button data-p="30" class="${UI.mPer===30?'on':''}">30 dias</button><button data-p="0" class="${UI.mPer===0?'on':''}">Tudo</button></div></div>
-    ${ms.length?ms.map(x=>{const[s,lab,c]=stat(x.p);return '<div class="mrow"><span>'+esc(x.n)+'</span><span class="trk"><i style="width:'+x.p+'%;background:'+c+'"></i></span><span class="r"><b>'+x.p+'%</b> <span class="sm mut">'+x.q+' q</span> <span class="tag '+s+'">'+lab+'</span></span></div>'}).join(''):'<div class="empty">Sem questões no período.</div>'}</div>
-  <div class="pn"><h2>Questões por semana</h2><div class="bars" style="grid-template-columns:repeat(8,minmax(0,1fr))">${ws.map((w,i)=>'<div class="'+(i===7?'cur':'')+'" title="'+w.q+' questões, '+pct(w.c,w.q)+'%"><b>'+w.q+'</b><span class="bar" style="height:'+Math.max(2,w.q/mxw*70)+'%"></span><span>'+(i===7?'atual':fmtD(w.d))+'</span><span class="mut">'+(w.q?pct(w.c,w.q)+'%':'–')+'</span></div>').join('')}</div></div></div>`}
+    ${ms.length?ms.map(x=>{const[s,lab,c0]=stat(x.p);return '<div class="mrow"><span>'+esc(x.n)+'</span><span class="trk"><i style="width:'+x.p+'%;background:'+c0+'"></i></span><span class="r"><b>'+x.p+'%</b> <span class="sm mut">'+x.q+' q</span> <span class="tag '+s+'">'+lab+'</span></span></div>'}).join(''):'<div class="empty">Sem questões no período.</div>'}</div>
+  <div class="pn"><h2>Questões por semana</h2><div class="bars" style="grid-template-columns:repeat(8,minmax(0,1fr))">${ws.map((w,i)=>'<div class="'+(i===7?'cur':'')+'" title="'+w.q+' questões, '+pct(w.c,w.q)+'%"><b>'+w.q+'</b><span class="bar" style="height:'+Math.max(2,w.q/mxw*70)+'%"></span><span>'+(i===7?'atual':fmtD(w.d))+'</span><span class="mut">'+(w.q?pct(w.c,w.q)+'%':'–')+'</span></div>').join('')}</div></div></div>
+  <div class="pn mt"><div class="hh"><h2>Constância</h2><span class="sm mut">${act} dias estudados · ${nf(tot)} questões em 20 semanas</span></div>
+    <div class="heat"><div></div><div class="hm">${mon}</div><div class="hd"><span></span><span>Seg</span><span></span><span>Qua</span><span></span><span>Sex</span><span></span></div><div class="hg">${cells}</div></div>
+    <div class="leg">menos <span class="hc"></span><span class="hc l1"></span><span class="hc l2"></span><span class="hc l3"></span><span class="hc l4"></span> mais · pela meta diária de questões</div>
+  </div>
+  <div class="pn mt">
+    <div class="hh"><h2>Sessões registradas no período</h2><button class="btn s" data-act="csv">Copiar CSV</button></div>
+    ${sesTable([...L].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0), true)}
+  </div>`}
 
 /* ================= TAF ================= */
 const fmtV=(v,u)=>u==='s'?Math.floor(v/60)+':'+pad(Math.round(v%60)):u==='m'?nf(v)+' m':v+' rep';
@@ -1745,7 +1904,7 @@ function vTaf(){return `<p class="sm mut" style="margin:-8px 0 14px">Metas de ex
 function vHabitos(){const t=today(),ds14=[];for(let i=13;i>=0;i--)ds14.push(addD(t,-i));
   const stk=id=>{let d=t,n=0;if(!(S.hab.log[d]||[]).includes(id))d=addD(d,-1);while((S.hab.log[d]||[]).includes(id)){n++;d=addD(d,-1)}return n};
   const gc='grid-template-columns:minmax(9em,1.4fr) repeat(14,minmax(30px,1fr)) 4.5em 40px';
-  return `<div class="pn"><div class="hh"><h2>Últimos 14 dias</h2><span class="sm mut">Toque para marcar</span></div><div class="scroll"><div class="habg" style="${gc};min-width:720px">
+  return `<div class="pn"><div class="hh"><h2>Últimos 14 dias</h2><div class="row" style="align-items:center"><span class="sm mut">Toque para marcar</span><button class="btn s x" data-act="habClearWeek">Desmarcar tudo (semana)</button></div></div><div class="scroll"><div class="habg" style="${gc};min-width:720px">
     <span></span>${ds14.map(d=>'<span class="sm mut" style="text-align:center">'+DSEM[(pd(d).getDay()+6)%7].slice(0,1)+'<br>'+pd(d).getDate()+'</span>').join('')}<span class="sm mut r">Sequência</span><span></span>
     ${S.hab.list.map(h=>'<span style="font-weight:600">'+esc(h.n)+'</span>'+ds14.map(d=>{const on=(S.hab.log[d]||[]).includes(h.id);return '<button class="cb'+(on?' on':'')+'" data-act="habT" data-id="'+h.id+'" data-d="'+d+'" aria-label="'+esc(h.n)+' em '+fmtD(d)+'">'+(on?'✓':'')+'</button>'}).join('')+'<span class="r"><b>'+stk(h.id)+'</b> d</span><button class="btn s x" data-act="habDel" data-id="'+h.id+'" aria-label="Remover">✕</button>').join('')}
   </div></div><form class="row" id="hbf" style="margin-top:14px"><label style="flex:3 1 14em">Novo hábito<input id="hbf-n" placeholder="Ex.: Ler 10 artigos de lei seca"></label><button class="btn p">Adicionar</button></form></div>
@@ -1807,17 +1966,17 @@ function renderTop(){const c=S.cfg;$('#ban').hidden=!S.exemplo;if(c.provaData){c
 const R={dashboard:vDashboard,sessao:vSessao,historico:vHistorico,disciplinas:vDisciplinas,planner:vPlanner,ciclo:vCiclo,quadro:vQuadro,edital:vEdital,cronograma:vCronograma,revisoes:vRevisoes,sm2:vSm2,simulados:vSimulados,painel:vPainel,taf:vTaf,habitos:vHabitos,leiseca:vLeiseca,erros:vErros,ajustes:vAjustes};
 function render(){
   try{
-    const v=VIEWS[UI.view]?UI.view:'dashboard';UI.view=v;
+    const REMOVED=['dashboard','taf','revisoes','historico','disciplinas','planner','edital','ciclo'];const v=(VIEWS[UI.view]&&!REMOVED.includes(UI.view))?UI.view:'painel';UI.view=v;
     $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#mTitle').textContent=VIEWS[v][0];
     renderNav();renderTop();
     $('#view').innerHTML=R[v]()+'<datalist id="assL">'+assuntos().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>';
     if(v==='sessao')drawTimer();if(v==='edital')edRes();if(v==='cronograma'){plPrev();upPrev()}if(v==='ajustes')appBox();if(v==='historico')hRes();if(v==='erros')eList();
   }catch(err){
     console.error('Erro ao renderizar aba',UI.view,err);
-    $('#view').innerHTML='<div class="pn"><h2>Ops, houve um erro ao abrir esta aba</h2><p class="sm mut" style="margin:8px 0">'+esc(err&&err.message||String(err))+'</p><button class="btn p" data-go="dashboard">Voltar ao Dashboard</button></div>';
+    $('#view').innerHTML='<div class="pn"><h2>Ops, houve um erro ao abrir esta aba</h2><p class="sm mut" style="margin:8px 0">'+esc(err&&err.message||String(err))+'</p><button class="btn p" data-go="painel">Voltar ao Painel de controle</button></div>';
   }
 }
-function route(){const h=location.hash.slice(1);UI.view=VIEWS[h]?h:'dashboard';$('#side').classList.remove('open');$('#veil').classList.remove('on');render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);UI.view=(VIEWS[h]&&h!=='dashboard')?h:'painel';$('#side').classList.remove('open');$('#veil').classList.remove('on');render();window.scrollTo(0,0)}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
 
 /* ================= toast/modal ================= */
@@ -1844,6 +2003,78 @@ document.addEventListener('click',e=>{
     render();return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   const A={
+    qRegAcerto:()=>{
+      const blk = S.quadro.find(x => x.id === id);
+      if(!blk) return;
+      const dEstudo = b.dataset.d || today();
+      const assDefault = blk.a || '';
+      modal(`<h3>Registrar acertos: ${esc(matN(blk.m))}</h3>
+        <label>Assunto<input id="qm-a" list="assL" value="${esc(assDefault)}" placeholder="Ex.: Figuras de linguagem" required></label>
+        <div class="row">
+          <label>Questões feitas<input type="number" min="1" id="qm-q" value="30" required></label>
+          <label>Acertos<input type="number" min="0" id="qm-c" value="20" required></label>
+        </div>
+        <label>Data do estudo<input type="date" id="qm-d" value="${dEstudo}"></label>
+        <p class="sm mut" id="qm-preview" style="margin:0"></p>`, () => {
+          const nome = ($('#qm-a').value || '').trim();
+          const q = Number($('#qm-q').value) || 0;
+          const c = Number($('#qm-c').value) || 0;
+          const d = $('#qm-d').value || today();
+          if(!nome){ toast('Informe o assunto.'); return; }
+          if(q <= 0 || c < 0 || c > q){ toast('Confira a quantidade de questões e acertos.'); return; }
+          const acerto = Math.round((c / q) * 100);
+          // 1. Calcula e salva na Revisão por acerto (S.revPct)
+          const cfg = getCfgRevPct();
+          const idx = S.revPct.findIndex(x => x.disciplinaId === blk.m && norm(x.nome) === norm(nome));
+          const atual = idx >= 0 ? S.revPct[idx] : null;
+          const novo = agendarRevisaoPorAcerto(cfg, atual, { disciplinaId: blk.m, nome, acerto }, d);
+          if(idx >= 0) S.revPct[idx] = novo;
+          else S.revPct.push(novo);
+          // 2. Atualiza o próprio bloco do quadro com o assunto e última revisão
+          blk.a = nome;
+          blk.lastPct = acerto;
+          blk.nextDue = novo.dataAgendada;
+          // 3. Registra sessão para alimentar Dashboard e Painel de Controle
+          const [h1,m1] = blk.ini.split(':').map(Number);
+          const [h2,m2] = blk.fim.split(':').map(Number);
+          const min = Math.max(0, h2*60+m2-h1*60-m1);
+          S.ses.push({ id: uid(), d, m: blk.m, a: nome, t: 'Questões', min, pag: 0, q, c, b: 'Cebraspe', lei: '' });
+          commit();
+          toast('Acerto: ' + acerto + '% · Próx. revisão em ' + fmtD(novo.dataAgendada) + ' (' + novo.intervaloAtual + 'd)');
+      }, 'Salvar e agendar revisão');
+    },
+    rpSelectGo:()=>{
+      const x = (S.revPct || []).find(i => i.id === id);
+      if(!x) return;
+      UI.lastM = x.disciplinaId;
+      go('sm2');
+      setTimeout(() => {
+        const mEl = $('#rp-m'), aEl = $('#rp-a'), pEl = $('#rp-p');
+        if(mEl) mEl.value = x.disciplinaId;
+        if(aEl) aEl.value = x.nome;
+        if(pEl) { pEl.value = ''; pEl.focus(); }
+      }, 50);
+    },
+    qDayMove:()=>{
+      const n = +b.dataset.n;
+      UI.quadroDate = addD(UI.quadroDate || today(), n);
+      render();
+    },
+    qMonMove:()=>{
+      const n = +b.dataset.n;
+      if(!n) UI.quadroMonth = today().slice(0,7);
+      else {
+        const d = pd((UI.quadroMonth || today().slice(0,7)) + '-01');
+        d.setMonth(d.getMonth() + n);
+        UI.quadroMonth = ds(d).slice(0,7);
+      }
+      render();
+    },
+    qPickDay:()=>{
+      UI.quadroDate = b.dataset.d;
+      UI.quadroView = 'dia';
+      render();
+    },
     menu:()=>{$('#side').classList.toggle('open');$('#veil').classList.toggle('on')},
     clearEx:()=>modal('<h3>Começar do zero?</h3><p>Os dados de exemplo são apagados. Ficam: editais, disciplinas, metas, leis, exercícios do TAF e hábitos. O cronograma é refeito com todo o edital pendente.</p>',()=>{const o=S,n=blank();n.cfg={...o.cfg};n.editais=o.editais;n.mats=o.mats;n.edital=[];topicsFrom(n,edFocoOf(n));n.leis=o.leis.map(l=>({...l,st:{}}));n.taf.ex=o.taf.ex;n.hab.list=o.hab.list;n.quadro=o.quadro;applyPlan(n,makePlan(n,n.cfg.plan));S=n;commit();toast('Tudo pronto. Bons estudos!')},'Começar do zero'),
     undo:()=>{if(undo){undo();undo=null;$('#toast').hidden=true}},
@@ -1899,6 +2130,17 @@ document.addEventListener('click',e=>{
     revAd:()=>{const r=S.rev.find(x=>x.id===id);if(r){r.due=addD(r.due<today()?today():r.due,1);commit()}},
     tkOk:()=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const tp=t.top&&S.edital.find(x=>x.id===t.top);if(tp){const on=!t.ok;setDone(tp,t.trk,on?today():'');commit();if(on)toast(TRK[t.trk]+' concluída: revisões agendadas para '+S.cfg.rev.map(n=>fmtD(addD(today(),n))).join(', '))}else{t.ok=!t.ok;commit()}},
     habT:()=>{const d=b.dataset.d,l=S.hab.log[d]||(S.hab.log[d]=[]),i=l.indexOf(id);i<0?l.push(id):l.splice(i,1);commit()},
+    habClearWeek:()=>{
+      modal('<h3>Desmarcar todos os hábitos da semana?</h3><p>Isso limpa as marcações dos últimos 7 dias para você reiniciar a semana.</p>', () => {
+        const t = today();
+        for(let i = 0; i < 7; i++){
+          const d = addD(t, -i);
+          delete S.hab.log[d];
+        }
+        commit();
+        toast('Hábitos da semana desmarcados!');
+      }, 'Desmarcar tudo');
+    },
     habDel:()=>{const h=S.hab.list.find(x=>x.id===id);modal('<h3>Remover “'+esc(h.n)+'”?</h3>',()=>{S.hab.list=S.hab.list.filter(x=>x.id!==id);commit()},'Remover')},
     studyNow:()=>{if(elap()===0){T.m=id;saveT()}go('sessao')},
     tStart:()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(er){}T.m=$('#tm-m').value;T.t=$('#tm-t').value;T.run=true;T.start=Date.now();saveT();render()},
@@ -1975,7 +2217,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
   if(f==='tf'){const d=V('tf-d')||UI.pd,r=V('tf-r'),base={h:V('tf-h')||'08:00',m:V('tf-m'),txt:V('tf-x').trim(),ok:false};UI.lastM=base.m;const dl=[d];
     if(r==='4'||r==='8')for(let i=1;i<+r;i++)dl.push(addD(d,7*i));if(r==='d5'){dl.length=0;const ws=wkStart(d);for(let i=0;i<5;i++)dl.push(addD(ws,i))}
     dl.forEach(x=>S.tasks.push({id:uid(),d:x,...base}));UI.pd=d;commit();toast(dl.length>1?dl.length+' tarefas criadas':'Tarefa adicionada')}
-  if(f==='qf'){const i=V('qf-i'),fi=V('qf-f');if(!i||!fi||fi<=i){toast('O fim precisa ser depois do início');return}UI.lastM=V('qf-m');S.quadro.push({id:uid(),dia:N('qf-dia'),ini:i,fim:fi,m:V('qf-m')});commit()}
+  if(f==='qf'){const i=V('qf-i'),fi=V('qf-f'),a=($('#qf-a')?V('qf-a').trim():'');if(!i||!fi||fi<=i){toast('O fim precisa ser depois do início');return}UI.lastM=V('qf-m');S.quadro.push({id:uid(),dia:N('qf-dia'),ini:i,fim:fi,m:V('qf-m'),a});commit();toast('Bloco adicionado ao quadro!')}
   if(f==='rpForm'){
     const disciplinaId = V('rp-m'), nome = V('rp-a').trim(), acerto = Number(V('rp-p'));
     if(!nome || isNaN(acerto) || acerto < 0 || acerto > 100){
@@ -2171,6 +2413,21 @@ document.addEventListener('click', e => {
     const hid = document.getElementById('sm2m-c');
     if(!wasOn){ mb.classList.add('on'); if(hid) hid.value = mb.dataset.mcard; }
     else { if(hid) hid.value = ''; }
+  }
+});
+
+
+document.addEventListener('click', e => {
+  const qb = e.target.closest('#qViewSeg button[data-qv]');
+  if(qb){
+    UI.quadroView = qb.dataset.qv;
+    render();
+  }
+});
+document.addEventListener('change', e => {
+  if(e.target && e.target.id === 'qDayInput' && e.target.value){
+    UI.quadroDate = e.target.value;
+    render();
   }
 });
 
