@@ -1480,7 +1480,7 @@ function vQuadro(){
           <h3 style="margin-bottom:8px">Revisões agendadas para ${fmtD(dSel)}</h3>
           ${revsHoje.length ? revsHoje.map(r => `<div class="blk" style="border-color:var(--pk);background:var(--rs)">
             <b>${esc(r.nome)}</b> <span class="tag t-pk">Revisão</span>
-            <div class="sm mut">${esc(matN(r.disciplinaId))} · último acerto: ${r.ultimoAcerto}% · intervalo: ${r.intervaloAtual}d</div>
+            <div class="sm mut">${esc(matN(r.disciplinaId))} · último acerto: ${r.ultimoAcerto}% · intervalo: ${r.intervaloAtual}d · <b>Meta: ${r.metaQuestoes || calcularMetaQuestoes(getCfgRevPct(), r.ultimoAcerto)} questões</b></div>
             <button type="button" class="btn s p" style="min-height:28px;padding:0 9px;font-size:12px;margin-top:6px" data-act="rpSelectGo" data-id="${r.id}">Avaliar revisão</button>
           </div>`).join('') : '<div class="empty">Nenhuma revisão agendada para esta data.</div>'}
         </div>
@@ -1635,7 +1635,8 @@ const REV_PCT_DEFAULT = {
   primeira: [2, 4, 7, 10],        // faixa 0, 1, 2, 3 (dias)
   multiplicadores: [1.5, 2, 2.5], // faixa 1, 2, 3
   recomeco: 2,                    // faixa 0 após a 1ª revisão (dias)
-  teto: 60                        // intervalo máximo (dias)
+  teto: 60,                       // intervalo máximo (dias)
+  questoes: [30, 25, 15, 10]      // faixa 0, 1, 2, 3 (meta de questões para a próxima revisão)
 };
 
 function getCfgRevPct() {
@@ -1645,8 +1646,11 @@ function getCfgRevPct() {
       primeira: [...REV_PCT_DEFAULT.primeira],
       multiplicadores: [...REV_PCT_DEFAULT.multiplicadores],
       recomeco: REV_PCT_DEFAULT.recomeco,
-      teto: REV_PCT_DEFAULT.teto
+      teto: REV_PCT_DEFAULT.teto,
+      questoes: [...REV_PCT_DEFAULT.questoes]
     };
+  } else if (!Array.isArray(S.cfg.revPct.questoes) || S.cfg.revPct.questoes.length !== 4) {
+    S.cfg.revPct.questoes = [...REV_PCT_DEFAULT.questoes];
   }
   return S.cfg.revPct;
 }
@@ -1674,6 +1678,9 @@ function validarConfigRevPct(cfg) {
   if (!(Number(cfg.teto) > 0)) {
     erros.push('O teto máximo deve ser maior que zero.');
   }
+  if (!Array.isArray(cfg.questoes) || cfg.questoes.length !== 4 || cfg.questoes.some(v => !(Number(v) > 0))) {
+    erros.push('As 4 metas de questões devem ser maiores que zero.');
+  }
   return erros;
 }
 
@@ -1700,12 +1707,19 @@ function calcularNovoIntervalo(cfg, item, acerto) {
   return Math.max(1, Math.min(cfg.teto, bruto));
 }
 
+function calcularMetaQuestoes(cfg, acerto) {
+  const qArr = (cfg && Array.isArray(cfg.questoes) && cfg.questoes.length === 4) ? cfg.questoes : REV_PCT_DEFAULT.questoes;
+  const faixa = faixaDeAcerto(acerto, cfg.limites);
+  return Math.max(1, Math.round(Number(qArr[faixa])));
+}
+
 function agendarRevisaoPorAcerto(cfg, itemAtual, dados, dataHoje) {
   const acerto = Math.max(0, Math.min(100, Number(dados.acerto)));
   const intervalo = calcularNovoIntervalo(cfg, itemAtual, acerto);
+  const metaQuestoes = calcularMetaQuestoes(cfg, acerto);
   const dataAgendada = addD(dataHoje, intervalo);
 
-  const entrada = { data: dataHoje, acerto, intervalo, dataAgendada };
+  const entrada = { data: dataHoje, acerto, intervalo, dataAgendada, metaQuestoes };
   const base = itemAtual
     ? { ...itemAtual, historico: [...(itemAtual.historico || [])] }
     : {
@@ -1722,6 +1736,7 @@ function agendarRevisaoPorAcerto(cfg, itemAtual, dados, dataHoje) {
   base.sessoes += 1;
   base.ultimoAcerto = acerto;
   base.intervaloAtual = intervalo;
+  base.metaQuestoes = metaQuestoes;
   base.dataAgendada = dataAgendada;
   base.historico.push(entrada);
   return base;
@@ -1757,6 +1772,7 @@ function vSm2() {
             · Último acerto: <b>${x.ultimoAcerto}%</b>
             · ${x.sessoes} ${x.sessoes === 1 ? 'sessão' : 'sessões'}
           </div>
+          <div style="margin-top:4px"><span class="tag t-lv">Meta na revisão: ${x.metaQuestoes || calcularMetaQuestoes(cfg, x.ultimoAcerto)} questões</span></div>
         </div>
         <div class="row">
           <button class="btn s p" data-act="rpSelect" data-id="${x.id}">Estudar novamente</button>
@@ -1798,6 +1814,12 @@ function vSm2() {
             <label>Faixa ótima: multiplicador<input type="number" step="0.1" min="0.1" id="rpc-m3" value="${cfg.multiplicadores[2]}"></label>
             <label>Abaixo do 1º limite: volta para (dias)<input type="number" min="1" id="rpc-rec" value="${cfg.recomeco}"></label>
             <label>Intervalo máximo (dias)<input type="number" min="1" id="rpc-teto" value="${cfg.teto}"></label>
+
+            <h3 style="margin-top:8px">Meta de questões na próxima revisão</h3>
+            <label>Abaixo do 1º limite (reforço)<input type="number" min="1" id="rpc-q0" value="${cfg.questoes[0]}"></label>
+            <label>Faixa média (atenção)<input type="number" min="1" id="rpc-q1" value="${cfg.questoes[1]}"></label>
+            <label>Faixa boa (manutenção)<input type="number" min="1" id="rpc-q2" value="${cfg.questoes[2]}"></label>
+            <label>Faixa ótima (tiro curto)<input type="number" min="1" id="rpc-q3" value="${cfg.questoes[3]}"></label>
 
             <div class="g" style="margin-top:8px">
               <button class="btn p" type="submit">Salvar configurações</button>
@@ -2095,7 +2117,7 @@ document.addEventListener('click',e=>{
           const min = Math.max(0, h2*60+m2-h1*60-m1);
           S.ses.push({ id: uid(), d, m: blk.m, a: nome, t: 'Questões', min, pag: 0, q, c, b: 'Cebraspe', lei: '' });
           commit();
-          toast('Acerto: ' + acerto + '% · Próx. revisão em ' + fmtD(novo.dataAgendada) + ' (' + novo.intervaloAtual + 'd)');
+          toast('Acerto: ' + acerto + '% · Próx. revisão em ' + fmtD(novo.dataAgendada) + ' (' + novo.intervaloAtual + 'd) · Meta: ' + novo.metaQuestoes + ' questões');
       }, 'Salvar e agendar revisão');
     },
     rpSelectGo:()=>{
@@ -2158,7 +2180,8 @@ document.addEventListener('click',e=>{
         primeira: [...REV_PCT_DEFAULT.primeira],
         multiplicadores: [...REV_PCT_DEFAULT.multiplicadores],
         recomeco: REV_PCT_DEFAULT.recomeco,
-        teto: REV_PCT_DEFAULT.teto
+        teto: REV_PCT_DEFAULT.teto,
+        questoes: [...REV_PCT_DEFAULT.questoes]
       };
       commit();
       toast('Configurações padrão restauradas!');
@@ -2545,7 +2568,8 @@ document.addEventListener('input', e => {
     if(!pv) return;
     if(q > 0 && c >= 0 && c <= q && $('#rp-c')?.value !== ''){
       const p = Math.round((c / q) * 100);
-      pv.innerHTML = 'Porcentagem calculada: <span class="tag ' + stat(p)[0] + '">' + p + '% (' + c + '/' + q + ')</span>';
+      const mq = calcularMetaQuestoes(getCfgRevPct(), p);
+      pv.innerHTML = 'Porcentagem: <span class="tag ' + stat(p)[0] + '">' + p + '% (' + c + '/' + q + ')</span> · Próxima meta: <b>' + mq + ' questões</b>';
     } else if(q > 0 && c > q){
       pv.innerHTML = '<span style="color:var(--bd)">Acertos não podem ser maiores que o total.</span>';
     } else {
